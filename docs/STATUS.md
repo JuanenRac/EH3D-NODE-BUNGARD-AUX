@@ -6,7 +6,7 @@ EH3D-NODE-BUNGARD-AUX has its rules written and tested on a computer: the settin
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 39 requirements: 18 implemented, 15 prototype, 6 planned and 0 validated. By progress: 18 done, 15 partial, 1 pending and 5 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 39 requirements: 18 implemented, 16 prototype, 5 planned and 0 validated. By progress: 18 done, 16 partial, 0 pending and 5 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## Open questions
 

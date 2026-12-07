@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The update from GitHub checks the signature of the releases (security):** besides the SHA-256, the image must carry its `<image>.sig`, an OpenSSH signature by the key of the EH3D releases, which the node checks while nothing is set to boot yet; a release without it, or signed by another key or over other bytes, is refused with a message in the panel. The upload of a file in the panel is not checked against it. Tested on a computer against a signature made by `ssh-keygen`; not tried on a board.
+- **The launchers wait before they close without python:** `build.bat` and `test.bat` pause at the end when the pretty runner cannot start, and `build.sh` and `test.sh` wait for Enter in a terminal; `NOPAUSE=1` skips the wait. A `.gitattributes` keeps the line ends and Dependabot keeps the pinned actions up to date.
+
 ## [0.1.3] - Third-party notices - firmware not tested on hardware
 
 - **Third-party notices:** `docs/THIRD_PARTY_NOTICES` holds the licences and copyright notices of ESP-IDF, of the third-party code inside it and of the components the firmware is built with, made by `tools/third_party_notices.py` from the build of every board. The CI fails when a declared dependency is not listed.
