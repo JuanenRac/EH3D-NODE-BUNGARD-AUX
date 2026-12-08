@@ -59,7 +59,7 @@ const head = {
   laser_enabled: true, laser_samples: 7, laser_timeout_ms: 500, laser_offset_mm: 0, laser_range_min_mm: 10, laser_range_max_mm: 400, laser_sigma_max_mm: 0.2,
   laser_distance_mode: "long", laser_timing_budget_ms: 100, laser_roi: "16x16", laser_roi_center: 0, laser_outlier_k: 3, laser_outlier_floor_mm: 0.05, laser_calibration_enabled: true, laser_cal_offset_mm: 0, laser_cal_xtalk_cps: 0,
   rpm_enabled: true, rpm_pulses_per_rev: 1, rpm_max: 24000, rpm_stale_ms: 1000,
-  temp_sensor: "ds18b20", ntc_series_ohm: 10000, ntc_r25_ohm: 10000, ntc_beta: 3950, temp_warn_c: 55, temp_critical_c: 70, temp_hysteresis_c: 3, protect_output: true, token_set: true,
+  temp_sensor: "ds18b20", ntc_series_ohm: 10000, ntc_r25_ohm: 10000, ntc_beta: 3950, temp_warn_c: 55, temp_critical_c: 70, temp_hysteresis_c: 3, protect_output: true, allow_unsigned_upload: false, token_set: true,
 };
 // the machine settings of the node of the machine (not used by this node)
 const machine = {
@@ -69,6 +69,7 @@ const machine = {
   spindle: { max_rpm: 24000, pwm_pin: 4, pwm_hz: 2000, pwm_inverted: false, fwd_pin: 5, rev_pin: 6, dir_single: false, outputs_active_low: false, reverse_delay_ms: 3000 },
 };
 let token = "mock-token";
+let sigWaiting = false;   // the .sig of the next uploaded image was sent
 
 // ---- the checks of the machine settings, with the firmware's codes ------------------------------------------------------------------------------------------
 
@@ -246,7 +247,8 @@ const server = createServer(async (request, response) => {
   if (method === "POST" && route === "machine/stop") { if (!needAdmin()) return; return json(response, 200, { stopped: true }); }
   if (method === "POST" && route === "reboot") { if (!needAdmin() || !writable()) return; return json(response, 200, { ok: true, restart_required: false }); }
   if (method === "POST" && route === "factory-reset") { if (!needAdmin() || !writable()) return; if (body.confirm !== "RESET") return json(response, 422, { error: "confirm_required" }); users.clear(); return json(response, 200, { ok: true, restart_required: true }); }
-  if (method === "POST" && route === "ota") { if (!needAdmin() || !writable()) return; return json(response, 200, { ok: true, restart_required: true, version: "0.0.2", bytes: raw.length, sha256: "0".repeat(64) }); }
+  if (method === "POST" && route === "ota/signature") { if (!needAdmin() || !writable()) return; sigWaiting = raw.includes("BEGIN SSH SIGNATURE"); return sigWaiting ? json(response, 200, { ok: true }) : json(response, 422, { error: "bad_signature_file" }); }
+  if (method === "POST" && route === "ota") { if (!sigWaiting) return json(response, 422, { error: "upload_no_signature" }); sigWaiting = false; if (!needAdmin() || !writable()) return; return json(response, 200, { ok: true, restart_required: true, version: "0.0.2", bytes: raw.length, sha256: "0".repeat(64) }); }
   return json(response, 404, { error: "not_found" });
 });
 server.listen(port, "127.0.0.1", () => console.log(`EH3D Bungard head node panel mock on http://127.0.0.1:${port}/ (${users.size ? "users: " + [...users.keys()].join(", ") : "set-up code TESTCODE"}${armed ? ", machine armed" : ""})`));

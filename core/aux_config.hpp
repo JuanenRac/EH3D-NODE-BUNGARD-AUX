@@ -148,6 +148,9 @@ struct Settings {
     bool selfcheck_enabled = true;
     std::uint32_t selfcheck_laser_age_max_s = 600;  // 10..86400, a laser reading older than this is reported
     std::uint32_t selfcheck_grace_s = 30;           // 0..600, after the start a reading that is not there yet is not a fault
+
+    // the firmware uploaded from the panel is set to boot only with the signature of the key of the releases (core/upload_sig.hpp)
+    bool allow_unsigned_upload = false;     // a bench setting: an uploaded image without a signature is also installed (a signature that is sent is always checked)
 };
 
 struct Problem {
@@ -425,6 +428,8 @@ inline Settings parse_settings_over(const Settings& base, const std::string& tex
             if (flag()) s.protect_output = b;
         } else if (key == "protect_latch") {
             if (flag()) s.protect_latch = b;
+        } else if (key == "allow_unsigned_upload") {
+            if (flag()) s.allow_unsigned_upload = b;
         } else if (key == "rpm_hysteresis") {
             if (num(0, 50000)) s.rpm_hysteresis = n;
         } else if (key == "selfcheck_enabled") {

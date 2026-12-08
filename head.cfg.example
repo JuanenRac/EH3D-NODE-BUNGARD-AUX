@@ -101,3 +101,6 @@ rpm_hysteresis = 0
 selfcheck_enabled = on
 selfcheck_laser_age_max_s = 600
 selfcheck_grace_s = 30
+
+# the firmware uploaded from the panel is set to boot only with the .sig of the release (the signature of the key of the EH3D releases); on: a bench setting that also installs an image without one (a signature that is sent is always checked)
+allow_unsigned_upload = off

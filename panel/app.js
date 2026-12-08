@@ -613,7 +613,10 @@ function headPage() {
         h.temp_sensor !== "none" ? el("div", { class: "row" }, num("fTempWarn", "temp_warn_c", 0, 200, "55", { step: "any" }), num("fTempCritical", "temp_critical_c", 0, 250, "70", { step: "any" }), num("fTempHyst", "temp_hysteresis_c", 0, 50, "3", { step: "any" })) : null,
         hf("fProtect", "protect_output", { type: "checkbox", hint: t("fProtectHint") }),
         hf("fProtectLatch", "protect_latch", { type: "checkbox" }),
-        note(t("hSpindleSafety"), "bad"))));
+        note(t("hSpindleSafety"), "bad")),
+      card(t("mUpload"),
+        hf("fAllowUnsigned", "allow_unsigned_upload", { type: "checkbox", rerender: true, hint: t("fAllowUnsignedHint") }),
+        h.allow_unsigned_upload ? note(t("allowUnsignedWarn"), "bad") : null)));
 }
 
 // ---- the network page -----------------------------------------------------------------------------------------------------------------
@@ -885,6 +888,21 @@ function usersPage() {
 
 // ---- update, log, system --------------------------------------------------------------------------------------------------------------
 
+// The .sig of the release goes first (the node keeps it a few minutes for the image that follows), then the image.
+function uploadSignature(file, done) {
+  if (!file) { done({ ok: true }); return; }
+  const request = new XMLHttpRequest();
+  request.open("POST", "api/v1/ota/signature");
+  request.setRequestHeader("X-Requested-With", REQUEST_MARK);
+  request.onload = () => {
+    let data = {};
+    try { data = JSON.parse(request.responseText); } catch (error) { /* keep {} */ }
+    done(request.status === 200 ? { ok: true } : { ok: false, error: data.error || "network" });
+  };
+  request.onerror = () => done({ ok: false, error: "network" });
+  request.send(file);
+}
+
 function uploadFirmware(file, progressBar, label, done) {
   const request = new XMLHttpRequest();
   request.open("POST", "api/v1/ota");
@@ -932,16 +950,20 @@ function slotCard() {
 }
 
 function updatePage() {
-  const m = S.ms, progress = el("i"), label = el("p", { class: "muted", role: "status" }), file = el("input", { type: "file", accept: ".bin", id: "fw-file" });
+  const m = S.ms, progress = el("i"), label = el("p", { class: "muted", role: "status" }), file = el("input", { type: "file", accept: ".bin", id: "fw-file" }), sig = el("input", { type: "file", accept: ".sig", id: "fw-sig" });
   const result = el("p", { class: "muted", role: "status" });
   return el("div", { class: "grid wide" },
     card(t("updateTitle"), m ? kv([[t("firmware"), m.version], [t("slot"), (S.status && S.status.partition) || "—"]]) : null, el("p", { class: "muted" }, t("updateHelp")),
-      el("div", { class: "field" }, el("label", { for: "fw-file" }, t("chooseFile")), file), el("div", { class: "progress" }, progress), label, result,
+      el("div", { class: "field" }, el("label", { for: "fw-file" }, t("chooseFile")), file),
+      el("div", { class: "field" }, el("label", { for: "fw-sig" }, t("chooseSig")), sig, el("small", { class: "muted" }, t("sigHelp"))), el("div", { class: "progress" }, progress), label, result,
       el("div", { class: "actions" }, el("button", { class: "b primary", type: "button", disabled: !isAdmin(), onclick: () => {
         if (!file.files[0]) { result.textContent = t("chooseFirst"); return; }
-        uploadFirmware(file.files[0], progress, label, r => {
-          if (r.ok) { result.textContent = t("updateDone", r.version); S.rebooting = true; render(); waitForNode(6000); }
-          else { result.textContent = errorText(r.error); result.className = "err"; }
+        uploadSignature(sig.files[0], s => {
+          if (!s.ok) { result.textContent = errorText(s.error); result.className = "err"; return; }
+          uploadFirmware(file.files[0], progress, label, r => {
+            if (r.ok) { result.textContent = t("updateDone", r.version); S.rebooting = true; render(); waitForNode(6000); }
+            else { result.textContent = errorText(r.error); result.className = "err"; }
+          });
         });
       } }, t("upload")))),
     githubCard(),
