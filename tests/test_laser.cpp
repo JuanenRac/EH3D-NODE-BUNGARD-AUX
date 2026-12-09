@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD-AUX - tests/test_laser.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD-AUX host tests of the laser: the distance mode, the timing budget and the area of the sensor as a list of registers, the range status, the odd readings, the
 // calibration at a known distance, and the answers of the node. The sensor is simulated: readings with noise, spikes and bad statuses from a small generator.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.

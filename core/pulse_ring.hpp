@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD-AUX - core/pulse_ring.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD-AUX - core/pulse_ring.hpp: the ring where the interrupt of the speed sensor leaves the time of each pulse until the task that asks for the speed takes them.
 // GPL-3.0-or-later.
 //

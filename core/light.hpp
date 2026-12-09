@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD-AUX - core/light.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD-AUX - core/light.hpp
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 // The ring of LEDs around the camera of the head (eight addressable LEDs of the WS2812 kind, one wire). Everything that decides what the ring shows lives here: how

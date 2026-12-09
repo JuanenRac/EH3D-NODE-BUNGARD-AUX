@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD-AUX - main/light.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD-AUX - main/light.cpp: the ring of LEDs around the camera. The rules (levels, ceiling, sectors, colours, cues, the timer) are in core/light.hpp and are tested on a
 // computer; this file only sends the bytes to the LEDs with the RMT peripheral (the WS2812 wants a pulse of 0.35 us for a 0 and of 0.9 us for a 1) and keeps the time. GPL-3.0-or-later.
 // Written against ESP-IDF 5.5 and built with it; it has not been run on a board.

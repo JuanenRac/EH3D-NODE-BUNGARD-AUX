@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD-AUX - main/app_main.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 /*
  * EH3D-NODE-BUNGARD-AUX - ESP32-S3 node on the drill head of a Bungard CCD machine (a Waveshare ESP32-S3-ETH on its cable, or an ESP32-S3-WROOM-1 N16R8 on Wi-Fi): the camera, the
  * laser that measures the table, the speed and the temperature of the spindle and the protect output, all of it served over the network.

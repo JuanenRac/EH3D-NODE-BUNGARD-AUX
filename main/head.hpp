@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD-AUX - main/head.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD-AUX - main/head.hpp: what is only the head's (the camera, the laser, the spindle sensors, the protect output). GPL-3.0-or-later.
 #pragma once
 #include <string>

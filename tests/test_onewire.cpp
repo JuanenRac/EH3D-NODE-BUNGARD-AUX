@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD-AUX - tests/test_onewire.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD-AUX host tests of the one-wire bus with several DS18B20: the address and its checksum, the search of every sensor on a simulated bus, the choice of the
 // spindle's sensor, the resolution and the time of a conversion, and the settings that say it all.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.

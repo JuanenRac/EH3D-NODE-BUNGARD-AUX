@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD-AUX - core/onewire.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD-AUX - core/onewire.hpp: the DS18B20 on a one-wire bus that has more than one sensor. GPL-3.0-or-later.
 //
 // The firmware moves the bits; what they mean is here, so it is tested on a computer with a simulated bus: the address (ROM) of a sensor with its checksum, the search of

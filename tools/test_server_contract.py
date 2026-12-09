@@ -1,3 +1,8 @@
+# =============================================================================
+# EH3D-NODE-BUNGARD-AUX - tools/test_server_contract.py
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
+# =============================================================================
 # Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 """Contract tests of the node against EH3D-SERVER, run without the board: the routes the server calls, the verbs, the words of the ring of light and the range of the readings of a
 measure, against the routes of this node, its code and its documentation. The part that reads the server is skipped when EH3D-SERVER is not next to this repository.

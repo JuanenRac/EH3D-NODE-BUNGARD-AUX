@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD-AUX - core/camera.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD-AUX - core/camera.hpp: the cameras the node takes (OV2640 and OV5640) and the picture size each one can give. GPL-3.0-or-later.
 //
 // The firmware asks the camera driver for one of its frame sizes; this table says which ones exist, which sensor can do each one, and which one is the nearest to the

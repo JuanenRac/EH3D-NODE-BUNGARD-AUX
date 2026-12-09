@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD-AUX - tests/test_more.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD-AUX - more host tests: the hashes at the edges of their blocks, base64 as the standard has it, the conversions of the temperature sensors at their limits, the ring of
 // pulses across the wrap of its counter, the reading of a JPEG that is not quite what a camera makes, and the text rules that every node of the family shares.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.

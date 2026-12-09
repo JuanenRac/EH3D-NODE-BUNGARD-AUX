@@ -1,3 +1,8 @@
+# =============================================================================
+# EH3D-NODE-BUNGARD-AUX - tools/test_selftest.py
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
+# =============================================================================
 """Tests of tools/selftest.py against a toy head node (a thread with an HTTP server and an RTSP answer)."""
 import contextlib
 import http.server

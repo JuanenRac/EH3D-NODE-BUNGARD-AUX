@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD-AUX - main/head.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD-AUX - main/head.cpp: what is only the head's: the camera, the laser, the speed and the temperature of the spindle, the protect output and the routes that
 // programs use (the status, the measure, the camera as MJPEG, with the access token of the head or the login of the panel). GPL-3.0-or-later.
 // Written against ESP-IDF 5.5 and built with it; it has not been flashed or run on a board. The rules are in core/ and are tested on a computer.

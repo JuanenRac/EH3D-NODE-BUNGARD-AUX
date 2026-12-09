@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD-AUX - core/thermo.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD-AUX - core/thermo.hpp: how the temperature of the spindle is read from each kind of sensor. GPL-3.0-or-later.
 //
 // The firmware moves the bytes and the voltages; what they mean is here, so it is tested on a computer: the checksum and the scratchpad of a DS18B20, the divider of an

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD-AUX - tests/head_sim_cli.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD-AUX - a head that is not there: reads request lines from the standard input and prints the answers the firmware would send.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 // Lines: `GET /api/status`, `POST /api/measure?samples=5`, and the commands `move X Y`, `spindle RPM`, `advance MS`, `fault NAME on|off` (camera_down, laser_fault,

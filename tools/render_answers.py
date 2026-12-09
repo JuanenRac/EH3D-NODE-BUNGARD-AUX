@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+# =============================================================================
+# EH3D-NODE-BUNGARD-AUX - tools/render_answers.py
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
+# =============================================================================
 # EH3D-NODE-BUNGARD-AUX - tools/render_answers.py
 # Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 """Draws what the node answers on the network (the status, a measure and the line of a point of the map of the table) in the look of the desktop programs (the Forge

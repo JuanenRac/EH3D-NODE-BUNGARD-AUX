@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD-AUX - main/sensors.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD-AUX - main/sensors.cpp: the pins and the sensors of the head. GPL-3.0-or-later.
 // Written against ESP-IDF 5.5 and NOT built or run on a board: what the readings mean (the checksums, the scratchpad of the DS18B20, the divider of the NTC, the word of the
 // MLX90614, the median of the laser) is in core/ and is tested on a computer; this file only moves bytes and voltages.

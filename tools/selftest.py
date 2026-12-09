@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+# =============================================================================
+# EH3D-NODE-BUNGARD-AUX - tools/selftest.py
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
+# =============================================================================
 """Hardware-day self-test of the EH3D-NODE-BUNGARD-AUX node (standard library only, Windows and Linux).
 
 Read-only by default: version, state, settings and their export (compared with itself, never applied), backup networks, OTA state, the camera picture and

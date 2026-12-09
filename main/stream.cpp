@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD-AUX - main/stream.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD-AUX - main/stream.cpp: the video as an IP camera sends it (RTSP and ONVIF). GPL-3.0-or-later.
 // Written against ESP-IDF 5.5 and NOT built or run on a board: the words (the RTSP requests and answers, the RTP payload of the pictures, the SOAP services and the
 // discovery) are in core/ and are tested on a computer; this file only carries them over lwIP sockets.
