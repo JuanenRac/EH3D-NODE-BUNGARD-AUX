@@ -74,7 +74,7 @@ public:
         now_ms_ += ms;
         if (last_laser_ms_ >= 0) laser_age_ms_ += ms;
         // the thermal state machine sees every step, as the task of the temperature does
-        if (cfg_.temp_sensor != TempSensor::None && !faults_.temp_task_stuck) thermal_.update(temp_c_, !faults_.temp_missing, now_ms_);
+        if (cfg_.temp_sensor != TempSensor::None && !faults_.temp_task_stuck) thermal_.update(temp_c_, !faults_.temp_missing, static_cast<std::uint32_t>(now_ms_));
     }
 
     /// The true distance from the sensor to the table under the head.
@@ -124,7 +124,7 @@ public:
         s.rpm_input = rpm_input_text(cfg_.rpm_input);
         s.rpm_quality = !cfg_.rpm_enabled || rpm_ <= 0.0 ? "none" : faults_.rpm_noise ? "noisy" : "good";
         if (cfg_.temp_sensor != TempSensor::None) {
-            s.heat = thermal_.state_at(now_ms_, cfg_.temp_stale_ms);
+            s.heat = thermal_.state_at(static_cast<std::uint32_t>(now_ms_), cfg_.temp_stale_ms);
             s.has_temp = !faults_.temp_missing && s.heat != Heat::Unknown;   // a reading that went stale is no reading
             s.temp_c = temp_c_;
         }

@@ -14,6 +14,13 @@
 #include <cstddef>
 #include <cstdint>
 
+// GCC and Clang (the firmware) force the inline; MSVC (the PC tests) has no such attribute, so it gets its own keyword.
+#if defined(_MSC_VER) && !defined(__clang__)
+#define EH3D_AUX_ALWAYS_INLINE __forceinline
+#else
+#define EH3D_AUX_ALWAYS_INLINE __attribute__((always_inline)) inline
+#endif
+
 namespace bungard_aux {
 
 template <std::size_t N>
@@ -28,7 +35,7 @@ public:
 
     /// Leaves the time of a pulse (the oldest is lost when the reader is more than a ring behind).
     // always inline: the interrupt that calls it runs from the instruction RAM and must not jump into the flash
-    __attribute__((always_inline)) inline void push(std::uint64_t t_us) {
+    EH3D_AUX_ALWAYS_INLINE void push(std::uint64_t t_us) {
         slot_[head_ & (N - 1)] = t_us;
         head_ = head_ + 1;
     }

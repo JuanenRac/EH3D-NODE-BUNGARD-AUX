@@ -47,6 +47,10 @@ add_test(NAME release COMMAND test_release)
 add_test(NAME more COMMAND test_more)
 add_test(NAME shared COMMAND test_shared)
 add_test(NAME shared_eth COMMAND test_shared_eth)
+# the tests that read files of the repository (core/, main/, docs/) find them from the root of the repository, wherever the build folder is
+# (ctest runs them from the build folder, which may be far away from the sources)
+set_tests_properties(aux laser onewire rpm stream light head_settings head_roundtrip head_sim base clock release more shared shared_eth
+                     PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 # the panel's texts (eight languages in every row, a text for every error the firmware can answer with) and the stacks of the tasks
 find_package(Python3 COMPONENTS Interpreter)
