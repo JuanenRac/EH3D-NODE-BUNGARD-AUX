@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.
+
 - **The pulse ring builds with MSVC (host tests):** `core/pulse_ring.hpp` named the GCC attribute `always_inline` directly, which MSVC rejects (C2059), so `tests/test_rpm` could not be built on a PC. A macro now picks `__forceinline` for MSVC and keeps the same attribute for the firmware compilers; the board code is unchanged. Two narrowing conversions in `core/head_sim.hpp` (the clock of the simulation, 64 bits, into the 32-bit clock of the temperature state) are now explicit casts, because MSVC treats them as errors in the host tests; the result is the same as before.
 - **The host tests that read repository files find them from any build folder:** `tests/CMakeLists.txt` runs every C++ test with the root of the repository as working directory; before, `head_settings`, `head_roundtrip` and `head_sim` failed (files such as `core/node_settings.hpp` not found) when the build folder was far from the sources. Tests only.
 
