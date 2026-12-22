@@ -1,0 +1,180 @@
+# EH3D-NODE-BUNGARD-AUX: ユーザーマニュアル
+
+[English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · **日本語** · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
+
+Bungard CCD ドリル機のヘッドに載せる ESP32-S3 用ファームウェアです。レーザー距離センサーでテーブル高さを測り、カメラ（MJPEG、RTSP、ONVIF）と LED リングで作業を映し、主軸の回転数と温度を読み、主軸を回してはならないときは保護出力を開きます。
+
+状況: ルールは PC 上でテストされ、ファームウェアはビルドできます。**基板への書き込みも実行も一度もなく、測定したこともありません。**
+
+## 配線
+
+**以下のピンと接続はすべてコードで定義されている値です。実際の基板で確認されたものは一つもありません。未確認として扱い、基板の回路図とテスターで確認してください。**
+
+カメラと W5500 の初期値は Waveshare ESP32-S3-ETH のものです。センサーと出力のピンはすべて `-1`（未配線）で、`idf.py menuconfig`（メニュー `EH3D Bungard AUX`）で設定します。
+
+| 部品 | 接続 | 意味 |
+|---|---|---|
+| 有線ネットワーク | W5500 SPI: MOSI 11, MISO 12, SCLK 13, CS 14, INT 10, RST 9 | `s3-eth` のみ。`s3-wifi` は Wi-Fi を使います。 |
+| カメラ | XCLK 3, SDA 48, SCL 47, VSYNC 1, HREF 2, PCLK 39, D0-D7 41 45 46 42 40 38 15 18 | OV2640 または OV5640（大きいサイズは PSRAM が必要）。 |
+| レーザー | I2C: AUX_I2C_SDA, AUX_I2C_SCL = -1 | VL53L1X。この基板ではカメラが GPIO 41 と 42 を使うため、I2C ピンは未設定です。 |
+| 回転センサー | AUX_RPM_GPIO / AUX_RPM_ANALOG_GPIO = -1 | ホールセンサーまたはスリット円板。 |
+| 温度 | AUX_ONEWIRE_GPIO / AUX_NTC_GPIO / I2C = -1 | DS18B20、NTC 分圧、または MLX90614。 |
+| 保護出力 | AUX_PROTECT_GPIO = -1 | 主軸が回ってよい間だけ High。無通電で開くリレーかフォトカプラを介して停止線に接続します。 |
+| LED リング | AUX_LIGHT_GPIO = -1 | 1 本のデータ線に WS2812 を 8 個。 |
+
+## 初期設定
+
+1. 基板（`s3-eth` または `s3-wifi`）用のイメージをリリースから取得するか、ESP-IDF 5.5.5 でビルドします。`-complete.bin` はケーブルでアドレス 0 に書き込みます。`-app.bin` はパネルで受け付ける形式です。これまで基板に書き込まれたイメージはありません。
+2. イメージを自分でビルドする場合は、先に menuconfig で基板のピンを設定します。
+3. 「ヘッド」ページでアクセストークン（8〜64 文字）、カメラ用の `stream_password`、取り付けたセンサーを設定します。
+4. ユーザーがいないノードは Wi-Fi ネットワーク `EH3D-SETUP-xxxxxx` を開きます。パスワードは設定コードで、USB コンソールにのみ表示されます（15 秒ごとに繰り返し）。
+5. 接続して `http://192.168.4.1/` を開き、コードを入力して管理者を作成します。
+6. 接続方法（ケーブルまたは参加する Wi-Fi）とノード名を設定します。
+
+電源投入後 30 秒以内に BOOT を 8 秒間押し続けると、設定とユーザーが消去されます。
+
+## Web パネル
+
+ポート 80 で HTTP、443 で HTTPS（証明書はノード自身が生成。モードは `http`、`both`、`https`、初期値 `both`）。8 言語。役割は管理者（すべて）と閲覧者（参照のみ）。誤ったパスワードは速度制限され、許可されていないネットワーク（`admin_sources`）からのリクエストは拒否されます。
+
+| ページ | 意味 |
+|---|---|
+| Summary / Overview | カメラ、レーザー、回転数、温度、保護出力、自己診断の現在値。 |
+| Head | カメラ、映像、レーザー、主軸、照明、保護のすべての設定。測定、レーザー校正、保護出力の確認。 |
+| Network / Wi-Fi | 有線または Wi-Fi、DHCP または固定アドレス、ホスト名、アクセスポイント、予備ネットワーク。 |
+| Users | ユーザーと役割の作成・変更・削除、自分のパスワード変更（8〜64 文字）。 |
+| Firmware / Update | 2 つのファームウェアスロット。イメージのアップロード、GitHub リリースからの導入、スロットの切り替えやコピー。 |
+| Log | ノードのログ。 |
+| System | 再起動、工場出荷状態への初期化、定期再起動、タイムゾーンと NTP、設定のエクスポートとインポート（エクスポートには秘密情報が含まれるため非公開にしてください）。 |
+| Help / About | 各ページのヘルプ項目。 |
+
+## 画面は API を提供しません。機器一覧、ジョブ、停止のために EH3D-SERVER（ポート 18200）を呼びます。主なリクエスト:
+
+`/api/status` は常に応答します。その他は `Authorization: Bearer` のトークンが必要です（一部は `?token=` も可ですがログに残るためヘッダーを推奨）。詳細は CONTRACT.md。
+
+| リクエスト | 意味 |
+|---|---|
+| `GET /api/status` | 全読み取り値と自己診断。 |
+| `POST /api/measure?samples=N` | テーブル高さ: 複数回の中央値。 |
+| `GET /stream` | 閲覧側が閉じるまで MJPEG。 |
+| `GET /api/snapshot` | JPEG 1 枚。 |
+| `GET\|POST /api/light` | リングの状態または変更（`on`、`level`、`tone`、`color`、`sectors`、`cue`、`cue_ms`）。 |
+| `POST /api/laser/calibrate?kind=offset\|xtalk\|reset&mm=N` | 平面ターゲット（10〜4000 mm）でレーザー校正。許可時のみ。 |
+| `POST /api/protect/ack` | 保持された保護出力を解除。 |
+| `rtsp://ADDRESS:554/stream1 + ONVIF` | `stream_user` と `stream_password` でのカメラログイン。パスワードがなければ何も配信しません。 |
+
+パネル API（ログインが必要）:
+
+```text
+GET  /api/v1/session status wifi/scan config config/export head head/status users log ota/progress ota/copy ota/check
+POST /api/v1/setup login logout users reboot factory-reset time head/measure head/laser/calibrate head/protect/ack ota ota/signature ota/switch ota/copy ota/install ota/check
+PUT  /api/v1/config head account
+```
+
+## 設定
+
+パネルで編集します。キーは `head.cfg.example` と同じで、そこに全項目があります。
+
+| キー | 初期値 | 意味 |
+|---|---|---|
+| `name` | `bungard-aux` | ノード名。 |
+| `address` | — | 固定 IPv4。空なら DHCP。 |
+| `port` | `80` | HTTP ポート。 |
+| `token` | — | 測定とカメラ閲覧のトークン。 |
+| `camera_enabled / camera_model` | `on / auto` | カメラの有効化と機種。 |
+| `camera_width x camera_height` | `640 x 480` | 希望する最大サイズ。 |
+| `rtsp_enabled / rtsp_port / onvif_enabled` | `on / 554 / on` | 映像サーバー。 |
+| `stream_user / stream_password` | `viewer / —` | カメラログイン。 |
+| `stream_allow_plain` | `off` | Basic と平文パスワードを許可。 |
+| `stream_brake_tries` | `5` | 送信元をロックするまでの失敗回数。 |
+| `laser_samples / laser_offset_mm` | `7 / 0` | 1 測定あたりの読み取り数と刃先上のオフセット。 |
+| `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | 信頼する距離（mm）。 |
+| `laser_sigma_max_mm` | `0.15` | 許容する最大ばらつき（mm）。 |
+| `laser_calibration_enabled` | `off` | レーザー校正を許可。 |
+| `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | 1 回転のパルス数と警報回転数。 |
+| `rpm_input` | `digital` | `digital` または `analog` 入力。 |
+| `temp_sensor` | `none` | `none`、`ds18b20`、`ntc`、`mlx90614`。 |
+| `temp_warn_c / temp_critical_c / temp_hysteresis_c` | `55 / 70 / 3` | 警告、危険、ヒステリシス（°C）。 |
+| `protect_output / protect_latch` | `on / off` | 保護出力と、確認まで開いたままにするか。 |
+| `light_level / light_max_level / light_auto_off_s` | `60 / 80 / 600` | 初期の明るさ、上限、自動消灯。 |
+| `allow_unsigned_upload` | `off` | 署名なしイメージを受け付ける（作業台のみ）。 |
+
+## 安全と停止時の動作
+
+- 保護出力は起動時とノード非動作時は Low です。停電やクラッシュで停止線が開きます。
+- 過回転、危険温度、有効な温度センサーの無応答で開きます。`protect_latch` では確認まで開いたままです。
+- `temp_sensor = none` や回転センサーがない場合、その原因は監視されません。
+- 校正はすべての読み値を変えるため、管理者が許可するまで無効です。
+- カメラは初期状態で Digest 認証を使い、誤ったログインは制限されます。
+- **保護出力は補助であり、安全機能ではありません。** 機械のハードウェア停止はそのまま残してください。
+
+## エラーコード
+
+自己診断コード（`selfcheck_codes` に出力。判定は `ok`、`warn`、`fail`）:
+
+| コード | 重大度 | 意味 |
+|---|---|---|
+| `AUX-C01` | fail | カメラ有効だが起動していない。 |
+| `AUX-L01` | info | 起動後レーザーの読み値なし。 |
+| `AUX-L02` | fail | レーザーの故障。 |
+| `AUX-L03` | warn | 最後の読み値が古すぎる。 |
+| `AUX-L04` | warn | 信号が弱いかばらつきが大きい。 |
+| `AUX-L05` | info | 校正が許可されている。 |
+| `AUX-R01` | warn | 回転パルスにノイズ。 |
+| `AUX-R02` | fail | `rpm_max` 超過。 |
+| `AUX-R03` | fail | 回転指令中だが 0 rpm。 |
+| `AUX-T01` | fail | 温度センサーが読めない。 |
+| `AUX-T02` | warn | 主軸が温かい。 |
+| `AUX-T03` | fail | 主軸が高温。 |
+| `AUX-T04` | warn | センサーが複数あり未選択（`temp_rom`）。 |
+| `AUX-P01` | warn | 保護出力が無効。 |
+| `AUX-P02` | warn | 保護出力が開いている。 |
+| `AUX-S01` | warn | LED リングが見つからない。 |
+| `AUX-S02` | warn | トークンなし。 |
+| `AUX-S03` | info | パスワードなしで RTSP/ONVIF が有効。 |
+
+リクエストの応答:
+
+| コード | 意味 |
+|---|---|
+| `too_few / too_noisy / out_of_range / no_readings` | 測定値が使えない（`why`）。 |
+| `too_fast / hot / sensor_silent` | 保護出力が開いている理由。 |
+| `409 still_active` | 原因がまだ残っている。 |
+| `400 bad_request + key` | 指定語が不正。 |
+| `503 no camera / no picture / no_light` | カメラまたはリングがない。 |
+
+Web パネルが拒否する場合:
+
+| コード | 意味 |
+|---|---|
+| `403 outside_network` | 許可されていないネットワークからのリクエストです。 |
+| `403 forbidden` | この役割では実行できません。 |
+| `429 too_many_attempts` | パスワードの誤りが多すぎます。`wait_s` 秒待ってください。 |
+| `invalid` | 設定に誤りがあります。`problems` に各項目が示されます。 |
+| `422 would_lock_out` | 新しい許可ネットワーク一覧では自分が締め出されます。 |
+| `409 not_newer` | イメージが実行中のものより新しくありません。 |
+| `wrong_firmware` | 別の基板用のイメージです。 |
+
+## トラブルシューティング
+
+| 症状 | 確認・対処 |
+|---|---|
+| `AUX-C01` または映像が出ない。 | menuconfig のカメラピン、機種、PSRAM を確認します。 |
+| レーザーが読まない。 | I2C ピンを設定し（出荷時未設定）、電源と `laser_enabled` を確認します。 |
+| 保護出力が開いたまま。 | `protect_reason` と `protect_latched` を読み、原因を除いて確認操作をします。 |
+| RTSP がプレーヤーを拒否する。 | `stream_password` を設定し、Digest 対応プレーヤーを使い、`admin_sources` を確認します。 |
+| 測定が `too_noisy` で拒否される。 | センサーを清掃し、平らなつや消しターゲットを使い、取り付けを確認します。 |
+| プログラムに 403 や 429 が返る。 | 送信元が `admin_sources` 外か制限中です。待ってください。 |
+
+## 制限事項
+
+- レーザー点は 1 つ。傾きには複数回の測定が必要です。
+- ノードは映像を録画しません。
+- ノードは停止線を開くだけで、機械を止めるのは制御ユニットです。
+- 信頼できる工房内ネットワーク限定。
+
+## 表示、タッチ、音、カード、停止入力、ネットワーク、サーバー接続、更新とロールバック: どれもモジュール上で動かしたことはありません。
+
+カメラ、レーザー、温度・回転センサー、LED リング、保護出力、Ethernet、Wi-Fi、Web パネル、更新: どれも基板上で動かしたことはありません。パネルは模擬ノードに対してブラウザで操作しただけです。
+
+最初の基板では HARDWARE_CHECKLIST.md に従ってください。

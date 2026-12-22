@@ -1,0 +1,180 @@
+# EH3D-NODE-BUNGARD-AUX: manuale utente
+
+[English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · **Italiano** · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
+
+Firmware per un ESP32-S3 montato sulla testa di un trapano Bungard CCD: misura l'altezza del piano con un sensore di distanza laser, mostra il lavoro con una telecamera (MJPEG, RTSP, ONVIF) e un anello di LED, legge velocità e temperatura del mandrino e apre un'uscita di protezione quando il mandrino non deve girare.
+
+Stato: regole provate al computer, il firmware si compila. **Mai scritto o eseguito su una scheda; nessuna misura mai fatta.**
+
+## Cablaggio
+
+**Tutti i pin e i collegamenti seguenti sono quelli definiti dal codice. Nessuno è stato verificato su una scheda reale: considerarli non confermati e controllarli con lo schema della scheda e un multimetro.**
+
+I valori di telecamera e W5500 sono quelli della Waveshare ESP32-S3-ETH. Tutti i pin di sensori e uscite valgono `-1` (non cablati) finché non li si imposta in `idf.py menuconfig` (menu `EH3D Bungard AUX`).
+
+| Parte | Collegamento | Significato |
+|---|---|---|
+| Rete cablata | W5500 SPI: MOSI 11, MISO 12, SCLK 13, CS 14, INT 10, RST 9 | Solo su `s3-eth`; `s3-wifi` usa il Wi-Fi. |
+| Telecamera | XCLK 3, SDA 48, SCL 47, VSYNC 1, HREF 2, PCLK 39, D0-D7 41 45 46 42 40 38 15 18 | OV2640 o OV5640 (i formati grandi richiedono PSRAM). |
+| Laser | I2C: AUX_I2C_SDA, AUX_I2C_SCL = -1 | VL53L1X. Su quella scheda la telecamera usa GPIO 41 e 42, quindi i pin I2C non sono impostati. |
+| Sensore di velocità | AUX_RPM_GPIO / AUX_RPM_ANALOG_GPIO = -1 | Sensore Hall o disco forato. |
+| Temperatura | AUX_ONEWIRE_GPIO / AUX_NTC_GPIO / I2C = -1 | DS18B20, partitore NTC o MLX90614. |
+| Uscita di protezione | AUX_PROTECT_GPIO = -1 | Alta solo se il mandrino può girare. Collegare alla linea di arresto con relè o optoisolatore aperto senza alimentazione. |
+| Anello di LED | AUX_LIGHT_GPIO = -1 | Otto WS2812 su un filo dati. |
+
+## Prima configurazione
+
+1. Prendere l'immagine della scheda (`s3-eth` o `s3-wifi`) dalla release o compilarla con ESP-IDF 5.5.5. `-complete.bin` si scrive all'indirizzo 0 via cavo; `-app.bin` è quella accettata dal pannello. Nessuna immagine è ancora stata scritta su una scheda.
+2. Se si compila l'immagine, impostare prima i pin della scheda in menuconfig.
+3. Nella pagina Testa impostare il token (da 8 a 64 caratteri), `stream_password` per la telecamera e i sensori montati.
+4. Un nodo senza utenti apre la rete Wi-Fi `EH3D-SETUP-xxxxxx`. La sua password è il codice di configurazione, mostrato solo sulla console USB (ripetuto ogni 15 s).
+5. Collegarsi, aprire `http://192.168.4.1/`, inserire il codice e creare l'amministratore.
+6. Impostare il collegamento (cavo o Wi-Fi a cui unirsi) e il nome del nodo.
+
+Tenere premuto BOOT per 8 s entro i primi 30 s dall'accensione cancella impostazioni e utenti.
+
+## Pannello web
+
+HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo `http`, `both` o `https`; predefinito `both`). Otto lingue. Ruoli: amministratore (tutto) e lettore (solo lettura). Le password errate vengono rallentate e le richieste da reti non consentite (`admin_sources`) rifiutate.
+
+| Pagina | Significato |
+|---|---|
+| Summary / Overview | Stato in tempo reale di telecamera, laser, velocità, temperatura, protezione e autodiagnosi. |
+| Head | Tutte le impostazioni di telecamera, video, laser, mandrino, luce e protezione; misurare, calibrare il laser, riconoscere la protezione. |
+| Network / Wi-Fi | Ethernet o Wi-Fi, DHCP o indirizzo fisso, nome host, punto di accesso, reti di riserva. |
+| Users | Creare, modificare ed eliminare utenti e ruoli; cambiare la propria password (da 8 a 64 caratteri). |
+| Firmware / Update | I due slot del firmware; caricare un'immagine, installare dalla release di GitHub, cambiare o copiare slot. |
+| Log | Il registro del nodo. |
+| System | Riavvio, ripristino di fabbrica, riavvio periodico, fuso orario e NTP, esportazione e importazione delle impostazioni (l'esportazione contiene segreti: tenerla privata). |
+| Help / About | Un argomento di aiuto per ogni pagina. |
+
+## Lo schermo non offre API. Chiama EH3D-SERVER (porta 18200) per flotta, lavori e arresti; tra le richieste:
+
+`/api/status` risponde sempre. Le altre richiedono il token come `Authorization: Bearer` (alcune accettano `?token=`, che può finire nei registri: preferire l'intestazione). Dettagli in CONTRACT.md.
+
+| Richiesta | Significato |
+|---|---|
+| `GET /api/status` | Tutte le letture e l'autodiagnosi. |
+| `POST /api/measure?samples=N` | Altezza del piano: mediana di più letture. |
+| `GET /stream` | MJPEG finché il visore chiude. |
+| `GET /api/snapshot` | Un JPEG. |
+| `GET\|POST /api/light` | Stato o modifica dell'anello (`on`, `level`, `tone`, `color`, `sectors`, `cue`, `cue_ms`). |
+| `POST /api/laser/calibrate?kind=offset\|xtalk\|reset&mm=N` | Calibrare il laser su un bersaglio piano (da 10 a 4000 mm); solo se consentito. |
+| `POST /api/protect/ack` | Liberare una protezione trattenuta. |
+| `rtsp://ADDRESS:554/stream1 + ONVIF` | Accesso telecamera con `stream_user` e `stream_password`; senza password non si serve nulla. |
+
+API del pannello (utente autenticato):
+
+```text
+GET  /api/v1/session status wifi/scan config config/export head head/status users log ota/progress ota/copy ota/check
+POST /api/v1/setup login logout users reboot factory-reset time head/measure head/laser/calibrate head/protect/ack ota ota/signature ota/switch ota/copy ota/install ota/check
+PUT  /api/v1/config head account
+```
+
+## Impostazioni
+
+Si modificano nel pannello; le chiavi sono quelle di `head.cfg.example`, che le elenca tutte.
+
+| Chiave | Predefinito | Significato |
+|---|---|---|
+| `name` | `bungard-aux` | Nome del nodo. |
+| `address` | — | IPv4 fisso; vuoto: DHCP. |
+| `port` | `80` | Porta HTTP. |
+| `token` | — | Token per misurare e vedere la telecamera. |
+| `camera_enabled / camera_model` | `on / auto` | Telecamera attiva e modello. |
+| `camera_width x camera_height` | `640 x 480` | Formato massimo voluto. |
+| `rtsp_enabled / rtsp_port / onvif_enabled` | `on / 554 / on` | Server video. |
+| `stream_user / stream_password` | `viewer / —` | Accesso telecamera. |
+| `stream_allow_plain` | `off` | Consentire Basic e password in chiaro. |
+| `stream_brake_tries` | `5` | Accessi errati prima del blocco. |
+| `laser_samples / laser_offset_mm` | `7 / 0` | Letture per misura e scostamento sopra la punta. |
+| `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | Distanza affidabile, mm. |
+| `laser_sigma_max_mm` | `0.15` | Dispersione massima accettata, mm. |
+| `laser_calibration_enabled` | `off` | Consentire la calibrazione. |
+| `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | Impulsi per giro e velocità di allarme. |
+| `rpm_input` | `digital` | Ingresso `digital` o `analog`. |
+| `temp_sensor` | `none` | `none`, `ds18b20`, `ntc` o `mlx90614`. |
+| `temp_warn_c / temp_critical_c / temp_hysteresis_c` | `55 / 70 / 3` | Avviso, critico, isteresi, °C. |
+| `protect_output / protect_latch` | `on / off` | Uscita di protezione e se resta aperta fino al riconoscimento. |
+| `light_level / light_max_level / light_auto_off_s` | `60 / 80 / 600` | Livello iniziale, massimo, spegnimento. |
+| `allow_unsigned_upload` | `off` | Accettare immagine senza firma (solo banco). |
+
+## Sicurezza e comportamento all'arresto
+
+- L'uscita di protezione è bassa all'avvio e ogni volta che il nodo non funziona; un blackout o un crash apre la linea di arresto.
+- Si apre per sovravelocità, temperatura critica o sensore di temperatura attivo ma muto. Con `protect_latch` resta aperta fino al riconoscimento.
+- Con `temp_sensor = none` o senza sensore di velocità, quelle cause non sono sorvegliate.
+- La calibrazione cambia tutte le letture ed è spenta finché un amministratore la consente.
+- La telecamera usa Digest di fabbrica; gli accessi errati sono frenati.
+- **L'uscita di protezione è un aiuto, non una funzione di sicurezza.** Lasciare com'è l'arresto fisico della macchina.
+
+## Codici di errore
+
+Codici di autodiagnosi (in `selfcheck_codes`; il verdetto è `ok`, `warn` o `fail`):
+
+| Codice | Gravità | Significato |
+|---|---|---|
+| `AUX-C01` | fail | Telecamera attiva ma non avviata. |
+| `AUX-L01` | info | Nessuna lettura laser dall'avvio. |
+| `AUX-L02` | fail | Guasto del laser. |
+| `AUX-L03` | warn | Ultima lettura troppo vecchia. |
+| `AUX-L04` | warn | Segnale debole o molta dispersione. |
+| `AUX-L05` | info | Calibrazione consentita. |
+| `AUX-R01` | warn | Impulsi disturbati. |
+| `AUX-R02` | fail | Sopra `rpm_max`. |
+| `AUX-R03` | fail | Comandato a girare ma legge 0 giri. |
+| `AUX-T01` | fail | Il sensore di temperatura non legge. |
+| `AUX-T02` | warn | Mandrino tiepido. |
+| `AUX-T03` | fail | Mandrino caldo. |
+| `AUX-T04` | warn | Più sensori e nessuno scelto (`temp_rom`). |
+| `AUX-P01` | warn | Uscita di protezione disattivata. |
+| `AUX-P02` | warn | Uscita di protezione aperta. |
+| `AUX-S01` | warn | Anello LED non trovato. |
+| `AUX-S02` | warn | Nessun token. |
+| `AUX-S03` | info | RTSP/ONVIF attivi senza password. |
+
+Risposte delle richieste:
+
+| Codice | Significato |
+|---|---|
+| `too_few / too_noisy / out_of_range / no_readings` | Misura non utilizzabile (`why`). |
+| `too_fast / hot / sensor_silent` | Perché la protezione è aperta. |
+| `409 still_active` | La causa c'è ancora. |
+| `400 bad_request + key` | Una parola non va bene. |
+| `503 no camera / no picture / no_light` | Manca la telecamera o l'anello. |
+
+Rifiuti del pannello web:
+
+| Codice | Significato |
+|---|---|
+| `403 outside_network` | La richiesta viene da una rete non consentita. |
+| `403 forbidden` | Il ruolo non lo permette. |
+| `429 too_many_attempts` | Troppe password errate; attendere `wait_s` secondi. |
+| `invalid` | Un'impostazione è errata; `problems` indica ogni campo. |
+| `422 would_lock_out` | Il nuovo elenco di reti consentite vi escluderebbe. |
+| `409 not_newer` | L'immagine non è più recente di quella in esecuzione. |
+| `wrong_firmware` | L'immagine è per un'altra scheda. |
+
+## Risoluzione dei problemi
+
+| Sintomo | Cosa controllare o fare |
+|---|---|
+| `AUX-C01` o nessuna immagine. | Controllare i pin telecamera in menuconfig, il modello e la PSRAM. |
+| Il laser non legge mai. | Impostare i pin I2C (non impostati di fabbrica), controllare alimentazione e `laser_enabled`. |
+| La protezione resta aperta. | Leggere `protect_reason` e `protect_latched`; rimuovere la causa e riconoscere. |
+| RTSP rifiuta il lettore. | Impostare `stream_password`; il lettore deve usare Digest; controllare `admin_sources`. |
+| Misure rifiutate `too_noisy`. | Pulire il sensore, bersaglio piano e opaco, controllare il montaggio. |
+| 403 o 429 ai programmi. | Sorgente fuori da `admin_sources` o frenata: attendere. |
+
+## Limiti
+
+- Un solo punto laser: l'inclinazione richiede più misure.
+- Il nodo non registra video.
+- Il nodo apre solo la linea di arresto; ferma la macchina l'unità di controllo.
+- Solo rete di officina fidata.
+
+## Display, touch, audio, scheda, ingresso di arresto, rete, collegamento al server, aggiornamento e ritorno: nulla ha funzionato su un modulo.
+
+Telecamera, laser, sensori di temperatura e velocità, anello, uscita di protezione, Ethernet, Wi-Fi, pannello e aggiornamento: nulla ha funzionato su una scheda. Il pannello è stato provato nel browser contro un nodo finto.
+
+Sulla prima scheda seguire HARDWARE_CHECKLIST.md.
