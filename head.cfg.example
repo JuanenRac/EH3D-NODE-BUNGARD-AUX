@@ -29,6 +29,12 @@ rtsp_port = 554
 onvif_enabled = on
 stream_user = viewer
 stream_password =
+# security: the password goes as it is only when this is on (Basic on RTSP and the snapshot, plain text in the ONVIF token); off, only the digests are taken
+stream_allow_plain = off
+# security: wrong logins in a row from one address before it is refused for a while (RTSP, ONVIF and the snapshot; 0 = no brake), the first wait and the longest wait in seconds
+stream_brake_tries = 5
+stream_brake_first_wait_s = 2
+stream_brake_max_wait_s = 300
 
 # the laser that measures the table: readings per measure (the median is taken), the offset of the sensor above the tool tip, the range it trusts
 laser_enabled = on

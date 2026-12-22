@@ -12,7 +12,7 @@ The node that sits on the head of the drill beside the control node and gives th
 * Gives the speed of the spindle from the pulses of a sensor (any number per turn), zero when the pulses stop, refusing the spikes of the drive and mending a missed pulse.
 * Reads the temperature (DS18B20, NTC or infrared) with a warning, a critical level and a hysteresis, and counts a sensor that is switched on and does not answer as hot.
 * Drives the protect output: low whenever the spindle must stop (too fast, too hot, a silent sensor) and while the node is not running, to be wired into the stop line of the control unit; the task that writes it is watched.
-* Streams the camera (MJPEG, RTSP over UDP or inside the TCP connection with Digest and Basic login, and ONVIF discovery and services) and lights the ring with its curve, its ceiling and its timer.
+* Streams the camera (MJPEG, RTSP over UDP or inside the TCP connection with Digest login (Basic only when `stream_allow_plain` is on), and ONVIF discovery and services) and lights the ring with its curve, its ceiling and its timer.
 * Keeps the settings file in its own partition with safe defaults, updates from the release files of its repository after the SHA-256 agrees, and publishes a contract that the server is tested against.
 
 ## What it will not do

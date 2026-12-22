@@ -97,7 +97,11 @@ struct RtspConfig {
     VideoInfo video;
     int server_rtp_port = 6970;  // the node's own pair of ports for the UDP transport
     int timeout_s = 60;
+    bool allow_basic = false;    // Basic sends the password as it is: off unless the setting stream_allow_plain says so
 };
+
+/// What the last request said about the login, for the brake on wrong logins: a request that carried no login at all is only the first challenge and counts as nothing.
+enum class Login { None, Failed, Ok };
 
 /// One RTSP session of one connection.
 class RtspSession {
@@ -109,13 +113,22 @@ public:
     const Transport& transport() const { return transport_; }
     const std::string& session_id() const { return session_id_; }
 
+    /// The login result of the last request (None for OPTIONS and for a first request with no login), for the brake on wrong logins.
+    Login login() const { return login_; }
+
     /// Answers one request. `next` says what to do with the pictures.
     std::string handle(const RtspRequest& r, Next& next) {
         next = Next::Nothing;
+        login_ = Login::None;
         // the login: every request but OPTIONS asks for it, and a node without a user and a password serves nobody
         if (r.method != "OPTIONS") {
             if (cfg_.user.empty() || cfg_.password.empty()) return reply(r, 401, "Unauthorized", unauthorized_headers());
-            if (!check_authorization(r.header("authorization"), r.method, cfg_.user, cfg_.password, cfg_.realm, nonce_)) return reply(r, 401, "Unauthorized", unauthorized_headers());
+            const std::string given = r.header("authorization");
+            if (!check_authorization(given, r.method, cfg_.user, cfg_.password, cfg_.realm, nonce_, cfg_.allow_basic)) {
+                if (!given.empty()) login_ = Login::Failed;
+                return reply(r, 401, "Unauthorized", unauthorized_headers());
+            }
+            login_ = Login::Ok;
         }
         if (r.method == "OPTIONS") return reply(r, 200, "OK", "Public: OPTIONS, DESCRIBE, SETUP, PLAY, PAUSE, GET_PARAMETER, TEARDOWN\r\n");
         if (r.method == "DESCRIBE") {
@@ -177,7 +190,9 @@ private:
     }
 
     std::string unauthorized_headers() const {
-        return "WWW-Authenticate: Digest realm=\"" + cfg_.realm + "\", nonce=\"" + nonce_ + "\"\r\nWWW-Authenticate: Basic realm=\"" + cfg_.realm + "\"\r\n";
+        std::string h = "WWW-Authenticate: Digest realm=\"" + cfg_.realm + "\", nonce=\"" + nonce_ + "\"\r\n";
+        if (cfg_.allow_basic) h += "WWW-Authenticate: Basic realm=\"" + cfg_.realm + "\"\r\n";
+        return h;
     }
 
     static std::string reply(const RtspRequest& r, int code, const char* text, const std::string& headers = "", const std::string& body = "") {
@@ -192,6 +207,7 @@ private:
     std::string session_id_;
     State state_ = State::Init;
     Transport transport_;
+    Login login_ = Login::None;
 };
 
 }  // namespace bungard_aux

@@ -13,9 +13,11 @@
 #pragma once
 
 #include <cstdint>
+#include <cstdio>
 #include <string>
 #include <vector>
 
+#include "civil_time.hpp"
 #include "hash.hpp"
 #include "rtsp_session.hpp"
 
@@ -34,6 +36,7 @@ struct OnvifConfig {
     VideoInfo video;
     std::vector<std::pair<int, int>> sizes = {{1600, 1200}, {1280, 720}, {800, 600}, {640, 480}, {320, 240}, {160, 120}};  // what the camera can do
     int quality = 12;
+    bool allow_plain = false;     // the plain text password of the user token: off unless the setting stream_allow_plain says so
 };
 
 namespace onvif_detail {
@@ -143,8 +146,50 @@ inline std::string token_digest(const std::string& nonce_base64, const std::stri
     return base64_encode(d.data(), d.size());
 }
 
-/// Whether the envelope carries the user token of `user` with `password` (as a digest, or as plain text).
-inline bool token_ok(const std::string& xml, const std::string& user, const std::string& password) {
+/// The nonces of the user tokens the node accepted lately: a token that was captured on the network cannot be used a second time. The last `kSize` nonces are kept (the oldest is
+/// forgotten first); a node whose clock is set also refuses a token created more than five minutes away from its own time, so a forgotten nonce does not make an old token valid again.
+/// Not safe for two tasks at once: the firmware holds a lock around it.
+class NonceMemory {
+public:
+    static constexpr std::size_t kSize = 32;
+    bool seen(const std::string& nonce) const {
+        for (const std::string& n : nonces_)
+            if (!n.empty() && n == nonce) return true;
+        return false;
+    }
+    void remember(const std::string& nonce) {
+        nonces_[next_] = nonce;
+        next_ = (next_ + 1) % kSize;
+    }
+
+private:
+    std::string nonces_[kSize];
+    std::size_t next_ = 0;
+};
+
+namespace onvif_detail {
+
+/// Seconds since 1970 of "YYYY-MM-DDTHH:MM:SS" with an optional fraction and a final "Z" (or "YYYY-MM-DD HH:MM:SS" as the node writes its own clock); false when it is not that.
+inline bool seconds_of(const std::string& text, std::int64_t& out) {
+    int y = 0, mo = 0, d = 0, h = 0, mi = 0, s = 0;
+    char sep = 0;
+    if (text.size() < 19) return false;
+    if (std::sscanf(text.c_str(), "%4d-%2d-%2d%c%2d:%2d:%2d", &y, &mo, &d, &sep, &h, &mi, &s) != 7) return false;
+    if (sep != 'T' && sep != ' ') return false;
+    if (y < 1970 || y > 2200 || mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 60) return false;
+    out = eh3d::civil::seconds_as_utc(y, mo, d, h, mi, s);
+    return true;
+}
+
+}  // namespace onvif_detail
+
+/// How far from the clock of the node a user token may have been created, in seconds.
+constexpr std::int64_t kTokenSkewSeconds = 300;
+
+/// Whether the envelope carries the user token of `user` with `password`. Only the digest is taken: it never carries the password. The plain text password of the standard is taken only
+/// when `allow_plain` is set (the setting stream_allow_plain), because it is the password itself on a network that may be listened to. With `utc` (the clock of the node, "YYYY-MM-DD
+/// HH:MM:SS", empty when the node has no time) the token must have been created within five minutes of it; with `nonces` a nonce that was used before is refused and a good one is remembered.
+inline bool token_ok(const std::string& xml, const std::string& user, const std::string& password, const std::string& utc = "", NonceMemory* nonces = nullptr, bool allow_plain = false) {
     if (user.empty() || password.empty()) return false;
     if (onvif_detail::element_text(xml, "Username") != user) return false;
     std::string given = onvif_detail::element_text(xml, "Password");
@@ -153,9 +198,19 @@ inline bool token_ok(const std::string& xml, const std::string& user, const std:
         std::string nonce = onvif_detail::element_text(xml, "Nonce");
         std::string created = onvif_detail::element_text(xml, "Created");
         if (nonce.empty() || created.empty()) return false;
-        return same_secret(given, token_digest(nonce, created, password));
+        if (!same_secret(given, token_digest(nonce, created, password))) return false;
+        std::int64_t now = 0, then = 0;
+        if (onvif_detail::seconds_of(utc, now)) {
+            // the node knows the time: the token must be fresh (a token whose time cannot be read is not)
+            if (!onvif_detail::seconds_of(created, then) || then - now > kTokenSkewSeconds || now - then > kTokenSkewSeconds) return false;
+        }
+        if (nonces != nullptr) {
+            if (nonces->seen(nonce)) return false;
+            nonces->remember(nonce);
+        }
+        return true;
     }
-    return same_secret(given, password);
+    return allow_plain && same_secret(given, password);
 }
 
 // ---------------------------------------------------------------------------------------------------------------- the services
@@ -168,6 +223,7 @@ inline bool open_operation(const std::string& op) {
 struct SoapAnswer {
     int http_status = 200;
     std::string body;  // the whole envelope
+    Login login = Login::None;  // for the brake on wrong logins: a user token that was refused (Failed), one that was taken (Ok); a request with no token at all is None
 };
 
 namespace onvif_detail {
@@ -208,12 +264,21 @@ inline std::string profile(const OnvifConfig& c, bool as_element) {
 
 }  // namespace onvif_detail
 
-/// The answer of the node to a SOAP request. `utc` is the time of the node as "YYYY-MM-DD HH:MM:SS" (the firmware reads its clock), or empty when it has none.
-inline SoapAnswer onvif_handle(const OnvifConfig& c, const std::string& xml, const std::string& utc) {
+/// The answer of the node to a SOAP request. `utc` is the time of the node as "YYYY-MM-DD HH:MM:SS" (the firmware reads its clock), or empty when it has none. `nonces` (when given)
+/// makes a user token good for one request only.
+inline SoapAnswer onvif_handle(const OnvifConfig& c, const std::string& xml, const std::string& utc, NonceMemory* nonces = nullptr) {
     using namespace onvif_detail;
     std::string op = body_operation(xml);
     if (op.empty()) return fault(400, "ter:InvalidArgVal", "not a SOAP request");
-    if (!open_operation(op) && !token_ok(xml, c.user, c.password)) return fault(400, "ter:NotAuthorized", "Sender not authorized");
+    Login login = Login::None;
+    if (!open_operation(op)) {
+        if (!token_ok(xml, c.user, c.password, utc, nonces, c.allow_plain)) {
+            SoapAnswer refused = fault(400, "ter:NotAuthorized", "Sender not authorized");
+            if (xml.find("Username") != std::string::npos) refused.login = Login::Failed;   // it carried a token and the token was wrong: that is a guess; no token at all is not
+            return refused;
+        }
+        login = Login::Ok;
+    }
 
     std::string b;
     if (op == "GetSystemDateAndTime") {
@@ -280,7 +345,7 @@ inline SoapAnswer onvif_handle(const OnvifConfig& c, const std::string& xml, con
     } else {
         return fault(400, "ter:ActionNotSupported", "Optional action not implemented");
     }
-    return {200, envelope(b)};
+    return {200, envelope(b), login};
 }
 
 }  // namespace bungard_aux

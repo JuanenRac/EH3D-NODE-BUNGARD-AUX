@@ -9,7 +9,9 @@
 #include <string>
 #include <vector>
 
+#include "../core/admin_sources.hpp"
 #include "../core/hash.hpp"
+#include "../core/improv.hpp"
 #include "../core/onvif.hpp"
 #include "../core/rtp_jpeg.hpp"
 #include "../core/rtsp.hpp"
@@ -92,7 +94,7 @@ static void rtsp_flow() {
     CHECK(has(a, "RTSP/1.0 200 OK") && has(a, "CSeq: 1") && has(a, "Public: OPTIONS, DESCRIBE, SETUP, PLAY"));
     // DESCRIBE without a login: 401 with the two challenges
     a = s.handle(req("DESCRIBE", base, 2), next);
-    CHECK(has(a, "401 Unauthorized") && has(a, "WWW-Authenticate: Digest realm=\"EH3D BUNGARD AUX\", nonce=\"nonce123\"") && has(a, "WWW-Authenticate: Basic"));
+    CHECK(has(a, "401 Unauthorized") && has(a, "WWW-Authenticate: Digest realm=\"EH3D BUNGARD AUX\", nonce=\"nonce123\"") && !has(a, "WWW-Authenticate: Basic"));
     // with a wrong password: 401
     RtspConfig bad = cfg;
     bad.password = "wrong";
@@ -130,7 +132,9 @@ static void rtsp_flow() {
     CHECK(has(a, "200 OK") && next == Next::Stop && s.ended());
 
     // over TCP, with the login of Basic, and a player that asks for multicast
-    RtspSession t(cfg, "n2", "SESSION2");
+    RtspConfig cfg_basic = cfg;
+    cfg_basic.allow_basic = true;   // Basic is taken only when the setting says so
+    RtspSession t(cfg_basic, "n2", "SESSION2");
     std::string basic = "Authorization: Basic " + base64_encode("viewer:s3cret-pass") + "\r\n";
     a = t.handle(req("SETUP", track, 1, "Transport: RTP/AVP/TCP;unicast;interleaved=0-1\r\n" + basic), next);
     CHECK(has(a, "200 OK") && has(a, "interleaved=0-1") && t.transport().tcp);
@@ -317,9 +321,14 @@ static void onvif_refuses_hostile_words() {
     const auto plain = [](const std::string& password) {
         return "<wsse:UsernameToken><wsse:Username>viewer</wsse:Username><wsse:Password Type=\"x#PasswordText\">" + password + "</wsse:Password></wsse:UsernameToken>";
     };
-    CHECK(status(plain("userpassword")) == 200);
-    CHECK(status(plain("userpasswor")) == 400);
-    CHECK(status(plain("")) == 400);
+    // refused unless the setting allows it: the plain text password is the password itself
+    CHECK(status(plain("userpassword")) == 400);
+    OnvifConfig clear = c;
+    clear.allow_plain = true;
+    const auto status_clear = [&clear](const std::string& header) { return onvif_handle(clear, envelope("GetStreamUri", header), "").http_status; };
+    CHECK(status_clear(plain("userpassword")) == 200);
+    CHECK(status_clear(plain("userpasswor")) == 400);
+    CHECK(status_clear(plain("")) == 400);
     OnvifConfig nouser = c;
     nouser.user.clear();
     CHECK(onvif_handle(nouser, envelope("GetStreamUri", good), "").http_status == 400);
@@ -348,7 +357,139 @@ static void onvif_refuses_hostile_words() {
     CHECK(clock.http_status == 200 && has(clock.body, "<tt:Year>1970</tt:Year>") && has(clock.body, "<tt:Hour>0</tt:Hour>"));
 }
 
+// ---- the brake on wrong logins of the camera, the passwords that are not sent as they are, and the user tokens that are good once --------------------------------------
+static void the_brake_locks_a_source_after_its_free_tries_and_doubles_the_wait() {
+    LoginBrake::Rules rules;
+    rules.free_tries = 3;
+    rules.first_wait_ms = 1000;
+    rules.max_wait_ms = 4000;
+    LoginBrake brake(rules);
+    const std::uint32_t a = 0xC0A80101u, b = 0xC0A80102u;
+    brake.failed(a, 0);
+    brake.failed(a, 0);
+    CHECK(!brake.locked(a, 0) && brake.failures(a) == 2);   // the free tries
+    brake.failed(a, 0);
+    CHECK(brake.locked(a, 0) && brake.locked(a, 999) && !brake.locked(a, 1000));   // the first wait
+    CHECK(!brake.locked(b, 0));                                                    // another source is not touched
+    brake.failed(a, 2000);
+    CHECK(brake.locked(a, 3999) && !brake.locked(a, 4000));                        // doubled: 2000 ms
+    brake.failed(a, 5000);
+    CHECK(brake.locked(a, 8999) && !brake.locked(a, 9000));                        // doubled again to the longest: 4000 ms
+    brake.failed(a, 10000);
+    CHECK(brake.locked(a, 13999) && !brake.locked(a, 14000));                      // and no longer than that
+    brake.succeeded(a);
+    CHECK(!brake.locked(a, 10001) && brake.failures(a) == 0);                      // a right login puts it back
+    // the clock of 32 bits may wrap
+    brake.failed(b, 0xFFFFFF00u);
+    brake.failed(b, 0xFFFFFF00u);
+    brake.failed(b, 0xFFFFFF00u);
+    CHECK(brake.locked(b, 0xFFFFFF10u) && brake.locked(b, 0xFFFFFFFFu) && !brake.locked(b, 0x000002E8u));
+    // no free tries: no brake
+    LoginBrake off(LoginBrake::Rules{0, 1000, 4000});
+    for (int i = 0; i < 50; ++i) off.failed(a, 0);
+    CHECK(!off.locked(a, 0));
+    // eight sources are kept: a ninth does not make a locked one forgotten
+    LoginBrake many(rules);
+    for (int i = 0; i < 3; ++i) many.failed(1, 0);
+    for (std::uint32_t s = 2; s <= 12; ++s) many.failed(s, 0);
+    CHECK(many.locked(1, 500));
+}
+
+static void the_password_is_not_taken_as_it_is_unless_the_setting_says_so() {
+    RtspConfig cfg;
+    cfg.user = "viewer";
+    cfg.password = "s3cret-pass";
+    cfg.ip = "10.0.0.5";
+    const std::string base = "rtsp://10.0.0.5:554/stream1";
+    const std::string basic = "Authorization: Basic " + base64_encode("viewer:s3cret-pass") + "\r\n";
+    Next next = Next::Nothing;
+    // by default Basic is refused whatever it carries, and is counted as a wrong login
+    RtspSession s(cfg, "n1", "S1");
+    std::string a = s.handle(req("DESCRIBE", base, 1, basic), next);
+    CHECK(has(a, "401 Unauthorized") && !has(a, "WWW-Authenticate: Basic") && s.login() == Login::Failed);
+    CHECK(!check_authorization("Basic " + base64_encode("viewer:s3cret-pass"), "DESCRIBE", "viewer", "s3cret-pass", "r", "n"));
+    CHECK(check_authorization("Basic " + base64_encode("viewer:s3cret-pass"), "DESCRIBE", "viewer", "s3cret-pass", "r", "n", true));
+    // the first request with no login is only the challenge: it counts as nothing; a wrong digest is a wrong login; a right one is a login
+    a = s.handle(req("DESCRIBE", base, 2), next);
+    CHECK(has(a, "401 Unauthorized") && has(a, "WWW-Authenticate: Digest") && s.login() == Login::None);
+    RtspConfig wrong = cfg;
+    wrong.password = "other-pass-1";
+    a = s.handle(req("DESCRIBE", base, 3, "Authorization: " + digest_header(wrong, "n1", "DESCRIBE", base) + "\r\n"), next);
+    CHECK(has(a, "401 Unauthorized") && s.login() == Login::Failed);
+    a = s.handle(req("DESCRIBE", base, 4, "Authorization: " + digest_header(cfg, "n1", "DESCRIBE", base) + "\r\n"), next);
+    CHECK(has(a, "200 OK") && s.login() == Login::Ok);
+    a = s.handle(req("OPTIONS", base, 5), next);
+    CHECK(has(a, "200 OK") && s.login() == Login::None);
+    // with the setting on, Basic is offered and taken
+    RtspConfig clear = cfg;
+    clear.allow_basic = true;
+    RtspSession c(clear, "n2", "S2");
+    a = c.handle(req("DESCRIBE", base, 1, basic), next);
+    CHECK(has(a, "200 OK") && c.login() == Login::Ok);
+    a = c.handle(req("DESCRIBE", base, 2), next);
+    CHECK(has(a, "WWW-Authenticate: Basic"));
+}
+
+static void a_user_token_is_good_once_and_only_when_it_is_fresh() {
+    OnvifConfig c;
+    c.ip = "10.0.0.5";
+    c.user = "viewer";
+    c.password = "userpassword";
+    const std::string nonce = "LKqI6G/AikKCQrN0zqZFlg==", created = "2010-09-16T07:50:45Z";
+    const std::string good = token_header("viewer", "userpassword", nonce, created);
+    // with no memory of nonces and no clock the token is taken as before
+    CHECK(onvif_handle(c, envelope("GetStreamUri", good), "").http_status == 200);
+    CHECK(onvif_handle(c, envelope("GetStreamUri", good), "").login == Login::Ok);
+    // a token that was captured is good once
+    NonceMemory memory;
+    CHECK(onvif_handle(c, envelope("GetStreamUri", good), "2010-09-16 07:50:50", &memory).http_status == 200);
+    SoapAnswer again = onvif_handle(c, envelope("GetStreamUri", good), "2010-09-16 07:50:51", &memory);
+    CHECK(again.http_status == 400 && has(again.body, "ter:NotAuthorized") && again.login == Login::Failed);
+    CHECK(onvif_handle(c, envelope("GetStreamUri", token_header("viewer", "userpassword", "AAAAAAAAAAAAAAAAAAAAAA==", created)), "2010-09-16 07:50:52", &memory).http_status == 200);
+    // the memory keeps the last 32 nonces: the first is forgotten after 32 others, and then only the clock refuses it
+    NonceMemory full;
+    CHECK(onvif_handle(c, envelope("GetStreamUri", good), "2010-09-16 07:50:50", &full).http_status == 200);
+    for (int i = 0; i < 32; ++i) {
+        const std::string other = base64_encode(std::string(16, static_cast<char>('a' + i)));
+        CHECK(onvif_handle(c, envelope("GetStreamUri", token_header("viewer", "userpassword", other, created)), "2010-09-16 07:50:50", &full).http_status == 200);
+    }
+    CHECK(onvif_handle(c, envelope("GetStreamUri", good), "2010-09-16 07:50:50", &full).http_status == 200);   // forgotten, and the clock still says it is fresh
+    CHECK(onvif_handle(c, envelope("GetStreamUri", good), "2010-09-16 07:56:00", nullptr).http_status == 400);   // 315 s later: too old
+    // five minutes either way
+    CHECK(onvif_handle(c, envelope("GetStreamUri", good), "2010-09-16 07:55:45").http_status == 200);   // 300 s after
+    CHECK(onvif_handle(c, envelope("GetStreamUri", good), "2010-09-16 07:55:46").http_status == 400);   // 301 s after
+    CHECK(onvif_handle(c, envelope("GetStreamUri", good), "2010-09-16 07:45:45").http_status == 200);   // 300 s before
+    CHECK(onvif_handle(c, envelope("GetStreamUri", good), "2010-09-16 07:45:44").http_status == 400);   // 301 s before
+    // a time that cannot be read is not fresh when the node knows the time, and is not looked at when it does not
+    const std::string odd = token_header("viewer", "userpassword", nonce, "yesterday");
+    CHECK(onvif_handle(c, envelope("GetStreamUri", odd), "2010-09-16 07:50:50").http_status == 400);
+    CHECK(onvif_handle(c, envelope("GetStreamUri", odd), "").http_status == 200);
+    // the plain password: refused by default, taken with the setting; a wrong token counts as a wrong login and no token at all counts as nothing
+    const std::string plain = "<wsse:UsernameToken><wsse:Username>viewer</wsse:Username><wsse:Password Type=\"x#PasswordText\">userpassword</wsse:Password></wsse:UsernameToken>";
+    SoapAnswer refused = onvif_handle(c, envelope("GetStreamUri", plain), "");
+    CHECK(refused.http_status == 400 && refused.login == Login::Failed);
+    CHECK(onvif_handle(c, envelope("GetStreamUri"), "").login == Login::None);
+    CHECK(onvif_handle(c, envelope("GetSystemDateAndTime"), "").login == Login::None);
+}
+
+// ---- the camera takes the source the way the panel does, and the cable gives the network only to a node with no user ------------------------------------------------------
+static void only_the_mapped_form_of_ipv6_is_an_ipv4_source() {
+    std::uint8_t mapped[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF, 192, 168, 1, 1};
+    CHECK(eh3d::adminsrc::source_from_ipv6(mapped) == 0xC0A80101u && eh3d::adminsrc::allowed(eh3d::adminsrc::source_from_ipv6(mapped), ""));
+    const std::uint8_t global[16] = {0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0xC0, 0xA8, 0x01, 0x01};   // 2001:db8::c0a8:101
+    CHECK(eh3d::adminsrc::source_from_ipv6(global) == 0 && !eh3d::adminsrc::allowed(eh3d::adminsrc::source_from_ipv6(global), ""));
+    const std::uint8_t compat[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 1};
+    const std::uint8_t shifted[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0xFF, 0xFF, 10, 0, 0, 1};
+    const std::uint8_t link[16] = {0xFE, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 192, 168, 0, 5};
+    CHECK(eh3d::adminsrc::source_from_ipv6(compat) == 0 && eh3d::adminsrc::source_from_ipv6(shifted) == 0 && eh3d::adminsrc::source_from_ipv6(link) == 0);
+    CHECK(eh3d::improv::wifi_rpc_allowed(true, false) && !eh3d::improv::wifi_rpc_allowed(false, false) && !eh3d::improv::wifi_rpc_allowed(true, true));
+}
+
 int main() {
+    the_brake_locks_a_source_after_its_free_tries_and_doubles_the_wait();
+    the_password_is_not_taken_as_it_is_unless_the_setting_says_so();
+    a_user_token_is_good_once_and_only_when_it_is_fresh();
+    only_the_mapped_form_of_ipv6_is_an_ipv4_source();
     hashes();
     request_parsing();
     rtsp_flow();

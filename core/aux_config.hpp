@@ -91,6 +91,10 @@ struct Settings {
     bool onvif_enabled = true;
     std::string stream_user = "viewer";     // 1..32 characters
     std::string stream_password;            // write-only: 8 to 64 characters; empty: RTSP and ONVIF serve nobody
+    bool stream_allow_plain = false;        // security: accept the password as it is (Basic on RTSP and the snapshot, plain text in the ONVIF token); off: only the digests
+    std::uint32_t stream_brake_tries = 5;   // security: wrong logins in a row from one address before it is refused for a while (RTSP, ONVIF and the snapshot); 0 = no brake, 0..100
+    std::uint32_t stream_brake_first_wait_s = 2;     // the first wait; it doubles with every further wrong login, 1..3600
+    std::uint32_t stream_brake_max_wait_s = 300;     // the longest wait, 1..86400
 
     // the laser that measures the height of the table
     bool laser_enabled = true;
@@ -325,6 +329,14 @@ inline Settings parse_settings_over(const Settings& base, const std::string& tex
             if (!val.empty() && val.size() <= 32 && val.find(':') == std::string::npos) s.stream_user = val; else bad("1 to 32 characters, no colon");
         } else if (key == "stream_password") {
             if (val.empty() || (val.size() >= 8 && val.size() <= 64)) s.stream_password = val; else bad("8 to 64 characters");
+        } else if (key == "stream_allow_plain") {
+            if (flag()) s.stream_allow_plain = b;
+        } else if (key == "stream_brake_tries") {
+            if (num(0, 100)) s.stream_brake_tries = n;
+        } else if (key == "stream_brake_first_wait_s") {
+            if (num(1, 3600)) s.stream_brake_first_wait_s = n;
+        } else if (key == "stream_brake_max_wait_s") {
+            if (num(1, 86400)) s.stream_brake_max_wait_s = n;
         } else if (key == "laser_enabled") {
             if (flag()) s.laser_enabled = b;
         } else if (key == "laser_samples") {

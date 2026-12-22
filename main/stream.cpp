@@ -11,6 +11,7 @@
 #include <atomic>
 #include <cstdio>
 #include <cstring>
+#include <mutex>
 #include <ctime>
 #include <string>
 #include <vector>
@@ -30,6 +31,7 @@
 #include "../core/rtp_jpeg.hpp"
 #include "../core/rtsp.hpp"
 #include "../core/rtsp_session.hpp"
+#include "web_server.hpp"
 
 namespace stream {
 
@@ -37,6 +39,30 @@ namespace {
 
 const char* TAG = "aux-stream";
 bungard_aux::Settings cfg;
+
+// The brake on wrong logins (per source address) and the nonces of the ONVIF tokens that were used: shared by the tasks of RTSP and by the HTTP server, so behind one lock.
+std::mutex guard_lock;
+bungard_aux::LoginBrake brake;
+bungard_aux::NonceMemory nonces;
+
+std::uint32_t now_ms() { return static_cast<std::uint32_t>(esp_timer_get_time() / 1000); }
+
+bool source_locked(std::uint32_t source) {
+    std::lock_guard<std::mutex> hold(guard_lock);
+    return brake.locked(source, now_ms());
+}
+
+// What a request said about the login: a wrong one counts against its source, a right one clears the count.
+void note_login(std::uint32_t source, bungard_aux::Login login) {
+    std::lock_guard<std::mutex> hold(guard_lock);
+    if (login == bungard_aux::Login::Failed) brake.failed(source, now_ms());
+    else if (login == bungard_aux::Login::Ok) brake.succeeded(source);
+}
+
+// The nonce of the Digest login of the snapshot: one for everybody, changed every minute (a login made for an old one is refused).
+std::string snapshot_nonce_text;
+std::int64_t snapshot_nonce_us = 0;
+std::string snapshot_nonce();
 
 std::string own_ip() {
     esp_netif_t* n = esp_netif_get_handle_from_ifkey("ETH_DEF");
@@ -57,6 +83,18 @@ std::string random_hex(int bytes) {
     return s;
 }
 
+std::string snapshot_nonce() {
+    std::lock_guard<std::mutex> hold(guard_lock);
+    const std::int64_t now = esp_timer_get_time();
+    if (snapshot_nonce_text.empty() || now - snapshot_nonce_us > 60 * 1000000LL) {
+        snapshot_nonce_text = random_hex(12);
+        snapshot_nonce_us = now;
+    }
+    return snapshot_nonce_text;
+}
+
+constexpr char kSnapshotRealm[] = "EH3D BUNGARD AUX";
+
 bungard_aux::OnvifConfig onvif_config() {
     bungard_aux::OnvifConfig c;
     c.ip = own_ip();
@@ -65,6 +103,7 @@ bungard_aux::OnvifConfig onvif_config() {
     c.name = cfg.name;
     c.user = cfg.stream_user;
     c.password = cfg.stream_password;
+    c.allow_plain = cfg.stream_allow_plain;
     c.video = {cfg.camera_width, cfg.camera_height, cfg.camera_fps_max};
     c.quality = cfg.camera_quality;
     c.sizes = bungard_aux::sizes_of(cfg.camera_model);
@@ -94,6 +133,7 @@ bool send_all(int fd, const void* data, std::size_t n) {
 struct Client {
     int fd;
     sockaddr_in peer;
+    std::uint32_t source() const { return ntohl(peer.sin_addr.s_addr); }
 };
 
 // Each connection is a task with a buffer of a picture: only a few at a time, and one that has not started to play within a short time (a player that connected
@@ -109,6 +149,7 @@ void rtsp_connection(void* arg) {
     bungard_aux::RtspConfig rc;
     rc.user = cfg.stream_user;
     rc.password = cfg.stream_password;
+    rc.allow_basic = cfg.stream_allow_plain;
     rc.name = cfg.name;
     rc.ip = own_ip();
     rc.video = {cfg.camera_width, cfg.camera_height, cfg.camera_fps_max};
@@ -156,7 +197,13 @@ void rtsp_connection(void* arg) {
                 }
                 bungard_aux::Next next = bungard_aux::Next::Nothing;
                 std::string answer = session.handle(req, next);
+                note_login(cl.source(), session.login());
                 if (!send_all(cl.fd, answer.data(), answer.size())) {
+                    run = false;
+                    break;
+                }
+                // a wrong login that put this address under the brake ends the connection (the answer 401 has gone out)
+                if (session.login() == bungard_aux::Login::Failed && source_locked(cl.source())) {
                     run = false;
                     break;
                 }
@@ -233,6 +280,12 @@ void rtsp_server(void*) {
             delete c;
             continue;
         }
+        // the same networks as the panel, and an address that is under the brake is not even listened to
+        if (!eh3d::web::source_allowed(c->source()) || source_locked(c->source())) {
+            close(c->fd);
+            delete c;
+            continue;
+        }
         rtsp_open.fetch_add(1);
         if (xTaskCreate(rtsp_connection, "rtsp", 8192, c, 5, nullptr) != pdPASS) {
             rtsp_open.fetch_sub(1);
@@ -244,7 +297,24 @@ void rtsp_server(void*) {
 
 // ------------------------------------------------------------------------------------------------------------------------------ ONVIF
 
+// The camera's routes outside /api/v1 keep to the networks of the panel and to the brake on wrong logins. True when the request may go on; otherwise the answer has been sent.
+bool camera_source_ok(httpd_req_t* req, std::uint32_t source) {
+    if (!eh3d::web::source_allowed(source)) {
+        httpd_resp_set_status(req, "403 Forbidden");
+        httpd_resp_send(req, "", 0);
+        return false;
+    }
+    if (source_locked(source)) {
+        httpd_resp_set_status(req, "429 Too Many Requests");
+        httpd_resp_send(req, "", 0);
+        return false;
+    }
+    return true;
+}
+
 esp_err_t soap_handler(httpd_req_t* req) {
+    const std::uint32_t source = eh3d::web::request_source(req);
+    if (!camera_source_ok(req, source)) return ESP_OK;
     if (req->content_len == 0 || req->content_len > 16384) {
         httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "bad request");
         return ESP_OK;
@@ -261,7 +331,13 @@ esp_err_t soap_handler(httpd_req_t* req) {
     std::tm tmv = {};
     gmtime_r(&t, &tmv);
     if (t > 1700000000) std::strftime(now, sizeof now, "%Y-%m-%d %H:%M:%S", &tmv);
-    bungard_aux::SoapAnswer a = bungard_aux::onvif_handle(onvif_config(), body, now);
+    const bungard_aux::OnvifConfig config = onvif_config();
+    bungard_aux::SoapAnswer a;
+    {
+        std::lock_guard<std::mutex> hold(guard_lock);   // the memory of the nonces is shared by every request
+        a = bungard_aux::onvif_handle(config, body, now, &nonces);
+    }
+    note_login(source, a.login);
     httpd_resp_set_status(req, a.http_status == 200 ? "200 OK" : "400 Bad Request");
     httpd_resp_set_type(req, "application/soap+xml; charset=utf-8");
     httpd_resp_send(req, a.body.c_str(), a.body.size());
@@ -269,17 +345,21 @@ esp_err_t soap_handler(httpd_req_t* req) {
 }
 
 esp_err_t snapshot_handler(httpd_req_t* req) {
-    // the same login as the stream: Basic, with the user and the password of the stream
-    char value[160];
-    bool ok = false;
+    const std::uint32_t source = eh3d::web::request_source(req);
+    if (!camera_source_ok(req, source)) return ESP_OK;
+    // the same login as the stream: Digest with the user and the password of the stream (Basic too only when the setting stream_allow_plain is on)
+    char value[512];   // a Digest login is longer than a Basic one
+    bool given = false, ok = false;
     if (httpd_req_get_hdr_value_str(req, "Authorization", value, sizeof value) == ESP_OK) {
-        std::string h = value;
-        if (h.compare(0, 6, "Basic ") == 0 && !cfg.stream_password.empty())
-            ok = bungard_aux::same_secret(bungard_aux::base64_decode(h.substr(6)), cfg.stream_user + ":" + cfg.stream_password);
+        given = true;
+        ok = bungard_aux::check_authorization(value, "GET", cfg.stream_user, cfg.stream_password, kSnapshotRealm, snapshot_nonce(), cfg.stream_allow_plain);
     }
+    if (given) note_login(source, ok ? bungard_aux::Login::Ok : bungard_aux::Login::Failed);
     if (!ok) {
+        static std::string challenge;   // httpd serves one request at a time; it keeps a pointer to the header's text until the answer is sent
+        challenge = std::string("Digest realm=\"") + kSnapshotRealm + "\", nonce=\"" + snapshot_nonce() + "\"";
         httpd_resp_set_status(req, "401 Unauthorized");
-        httpd_resp_set_hdr(req, "WWW-Authenticate", "Basic realm=\"EH3D BUNGARD AUX\"");
+        httpd_resp_set_hdr(req, "WWW-Authenticate", challenge.c_str());
         httpd_resp_send(req, "", 0);
         return ESP_OK;
     }
@@ -342,6 +422,14 @@ void register_http(httpd_handle_t h) {
 
 void start(const bungard_aux::Settings& s) {
     cfg = s;
+    {
+        std::lock_guard<std::mutex> hold(guard_lock);
+        bungard_aux::LoginBrake::Rules rules;
+        rules.free_tries = cfg.stream_brake_tries;
+        rules.first_wait_ms = cfg.stream_brake_first_wait_s * 1000u;
+        rules.max_wait_ms = cfg.stream_brake_max_wait_s * 1000u;
+        brake = bungard_aux::LoginBrake(rules);
+    }
     if (cfg.stream_password.empty()) ESP_LOGW(TAG, "stream_password is empty: RTSP and ONVIF serve nobody until it is set");
     if (cfg.rtsp_enabled) xTaskCreate(rtsp_server, "rtsp-srv", 4096, nullptr, 5, nullptr);
     if (cfg.onvif_enabled) xTaskCreate(discovery_task, "onvif-disc", 6144, nullptr, 4, nullptr);

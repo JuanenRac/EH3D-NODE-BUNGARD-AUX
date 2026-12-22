@@ -109,6 +109,8 @@ inline void head_write(json::Writer& w, const bungard_aux::Settings& h, bool sec
       .field("camera_auto_whitebalance", h.camera_auto_whitebalance);
   w.field("rtsp_enabled", h.rtsp_enabled).field("rtsp_port", static_cast<int>(h.rtsp_port)).field("onvif_enabled", h.onvif_enabled).field("stream_user", h.stream_user);
   if (secrets) w.field("stream_password", h.stream_password); else w.field("stream_password_set", !h.stream_password.empty());
+  w.field("stream_allow_plain", h.stream_allow_plain).field("stream_brake_tries", static_cast<long long>(h.stream_brake_tries))
+      .field("stream_brake_first_wait_s", static_cast<long long>(h.stream_brake_first_wait_s)).field("stream_brake_max_wait_s", static_cast<long long>(h.stream_brake_max_wait_s));
   w.field("laser_enabled", h.laser_enabled).field("laser_samples", static_cast<int>(h.laser_samples)).field("laser_timeout_ms", static_cast<long long>(h.laser_timeout_ms))
       .field("laser_offset_mm", h.laser_offset_mm).field("laser_range_min_mm", h.laser_range_min_mm).field("laser_range_max_mm", h.laser_range_max_mm).field("laser_sigma_max_mm", h.laser_sigma_max_mm);
   w.field("laser_distance_mode", bungard_aux::distance_mode_text(h.laser_distance_mode)).field("laser_timing_budget_ms", static_cast<long long>(h.laser_timing_budget_ms))

@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **A brake on wrong camera logins:** the RTSP, ONVIF and snapshot routes count wrong passwords for each source; after `stream_brake_tries` (5) in a row the source is refused for `stream_brake_first_wait_s` (2 s), doubling up to `stream_brake_max_wait_s` (300 s). Tests cover the doubling, the right login putting the count back and the wrap of the clock.
+- **No password in the clear by default:** RTSP and the snapshot ask for Digest only, and ONVIF takes only the digest of the user token (fresh within five minutes, a nonce is taken once). The setting `stream_allow_plain` (off) allows Basic and the plain ONVIF password again for clients that need them.
+- **The ONVIF and snapshot routes follow the allowed networks (`admin_sources`):** a source outside the filter gets `403` and a refused one `429`; the RTSP port refuses such a connection before reading it.
+- **The filter of the allowed networks no longer lets IPv6 through:** only the IPv4-mapped form of an IPv6 address is taken as an IPv4 source; any other address or family is refused.
+- **Wi-Fi over the USB setup protocol (Improv) needs a node with no user:** once a user exists the node answers "authorization required" and changes nothing.
+
 ### Changed
 
 - The README now starts with the name and e-mail of the author.

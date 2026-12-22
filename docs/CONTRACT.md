@@ -113,6 +113,13 @@ The verdict is `fail` when any code of severity `fail` is raised, `warn` when th
 | `AUX-S02` | warn | the node has no token: it refuses every command that changes something | `token` |
 | `AUX-S03` | info | RTSP or ONVIF is on and has no password: nobody is served | `stream_password` |
 
+## The login of the camera
+
+* RTSP and the snapshot ask for Digest. The ONVIF user token is taken only as a digest, fresh within five minutes of the clock of the node (when it knows the time) and with a nonce that has not been used before. Basic and the plain ONVIF password are refused unless `stream_allow_plain` is on (off by default).
+* The ONVIF route, the snapshot route and the RTSP port follow `admin_sources`: a source outside it gets `403` (RTSP: the connection is closed). Only the IPv4-mapped form of an IPv6 address counts as an IPv4 source; any other address is refused.
+* A source that sends `stream_brake_tries` wrong logins in a row (5; 0 is no brake) is refused (`429`) for `stream_brake_first_wait_s` (2 s), and the wait doubles with each further wrong login up to `stream_brake_max_wait_s` (300 s). A right login puts the count back. Eight sources are kept at a time.
+* Wi-Fi over the USB setup protocol (Improv) is taken only while the node has no user.
+
 ## The simulator
 
 `core/head_sim.hpp` is a head on a computer: a table that is not flat under a laser, a spindle that speeds up and heats, a ring of LEDs and a camera, with faults that can be switched on (camera down, laser fault or weak, a laser that glitches every third reading, noisy pulses, a spindle that stalls, missing temperature reading, ring not found). `answer("GET /api/status")` and `answer("POST /api/measure?samples=5")` give the bodies the firmware would send. The numbers of the table, of the noise and of the heating are made up for the simulation. `tests/head_sim_cli.cpp` is a small program that reads request lines and prints the answers, for a program that wants to read a head that is not there.

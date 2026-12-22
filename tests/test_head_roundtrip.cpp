@@ -66,7 +66,7 @@ static std::vector<std::string> file_keys(const std::string& text) {
 static const char* const kChanged =
     "camera_enabled = off\ncamera_model = ov5640\ncamera_width = 1280\ncamera_height = 720\ncamera_quality = 20\ncamera_fps_max = 15\n"
     "camera_hmirror = on\ncamera_vflip = on\ncamera_brightness = -1\ncamera_contrast = 2\ncamera_saturation = -2\ncamera_auto_exposure = off\ncamera_exposure = 640\ncamera_auto_whitebalance = off\n"
-    "rtsp_enabled = off\nrtsp_port = 8554\nonvif_enabled = off\nstream_user = cam\nstream_password = longpassword\n"
+    "rtsp_enabled = off\nrtsp_port = 8554\nonvif_enabled = off\nstream_user = cam\nstream_password = longpassword\nstream_allow_plain = on\nstream_brake_tries = 3\nstream_brake_first_wait_s = 5\nstream_brake_max_wait_s = 600\n"
     "laser_enabled = off\nlaser_samples = 9\nlaser_timeout_ms = 2500\nlaser_offset_mm = -1.5\nlaser_range_min_mm = 30\nlaser_range_max_mm = 300\nlaser_sigma_max_mm = 0.2\n"
     "laser_distance_mode = short\nlaser_timing_budget_ms = 50\nlaser_roi = 8x8\nlaser_roi_center = 199\nlaser_outlier_k = 2.5\nlaser_outlier_floor_mm = 0.1\n"
     "laser_calibration_enabled = on\nlaser_cal_offset_mm = 0.75\nlaser_cal_xtalk_cps = 1200\n"
