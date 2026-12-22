@@ -54,7 +54,7 @@ GPL-3.0-or-later - see LICENSE
 | レーザー（テーブルの高さ） | 🟡 | 複数の読み取りからの測定（中央値、外れ値の破棄、ばらつきの確認、範囲とオフセット）はテスト済みですが、VL53L1X のドライバーは書かれていますが一度も動かしておらず、まだ測定はしていません。 |
 | スピンドル | 🟡 | センサーのパルスからの回転数（1 回転あたりの数は任意、パルスが止まれば停止）、警告・危険レベル・ヒステリシスを持つ温度、保護出力はテスト済みです。DS18B20、NTC、MLX90614 のドライバーは書かれていますが一度も動かしていません。 |
 | カメラ | 🟠 | MJPEG ストリームはボードのカメラコネクター向けに書かれており、menuconfig でボードのピンを設定する必要があります。実行はしていません。 |
-| 映像（RTSP、ONVIF） | 🟡 | RTSP セッション（OPTIONS、DESCRIBE、SETUP、PLAY、PAUSE、TEARDOWN、UDP または TCP 接続内、Digest と Basic のログイン）、JPEG の RTP ペイロード、ONVIF のディスカバリーと SOAP サービス（プロファイル、サイズ付きエンコーダー、ストリームとスナップショットのアドレス、ユーザートークン）はコンピューター上でテスト済みです。実機から映像を受け取ったプレーヤーやレコーダーはまだありません。 |
+| 映像（RTSP、ONVIF） | 🟡 | RTSP セッション（OPTIONS、DESCRIBE、SETUP、PLAY、PAUSE、TEARDOWN、UDP または TCP 接続内、ログイン（既定は Digest、Basic と平文の ONVIF は `stream_allow_plain` を設定した場合のみ））、JPEG の RTP ペイロード、ONVIF のディスカバリーと SOAP サービス（プロファイル、サイズ付きエンコーダー、ストリームとスナップショットのアドレス、ユーザートークン）はコンピューター上でテスト済みです。実機から映像を受け取ったプレーヤーやレコーダーはまだありません。 |
 | 実機 | 🔴 | このファームウェアを動かしたボードはなく、機械には何も接続していません。 |
 | ドキュメント | 🟡 | 8 言語の README、設定リファレンス、ハードウェアのメモ。 |
 
@@ -66,7 +66,7 @@ GPL-3.0-or-later - see LICENSE
 * **protect 出力は監視されます：** それを書き込むタスクはタスクウォッチドッグに登録され、ノードの番人が期待するタスクの一覧にも入っています。そのためハングするとチップが再起動し、ピンが入力に戻って停止ラインが開き、出力が開いたままになることはありません。ボードでは動かしていません。
 * **カメラとネットワーク**：カメラ映像は `/stream` の MJPEG、読み取り値は `/api/status` で、有線ネットワークポート（SPI 上の W5500）を使います。トークンが測定とカメラを保護します。
 * **設定**：調整されたすべての値（ネットワーク、カメラ、レーザー、スピンドル、温度、保護出力）はノードの設定で、フラッシュに保存され Web パネルで編集します。コード内の数値ではありません。範囲外の値は理由付きで拒否されます。
-* **IP カメラと同じ形での映像送信**：RTSP（`rtsp://アドレス/stream1`、JPEG over RTP、UDP または TCP 接続内、Digest または Basic のログイン）と ONVIF（レコーダーや管理ソフトがノードを見つけるための WS-Discovery と、プロファイル S のサービス：プロファイル、カメラが出せるサイズ付きエンコーダー、ストリームとスナップショットのアドレス、ユーザートークン）。どちらも設定のユーザーとパスワードを使い、パスワードがなければ何も提供しません。
+* **IP カメラと同じ形での映像送信**：RTSP（`rtsp://アドレス/stream1`、JPEG over RTP、UDP または TCP 接続内、ログイン（既定は Digest、Basic と平文の ONVIF は `stream_allow_plain` を設定した場合のみ））と ONVIF（レコーダーや管理ソフトがノードを見つけるための WS-Discovery と、プロファイル S のサービス：プロファイル、カメラが出せるサイズ付きエンコーダー、ストリームとスナップショットのアドレス、ユーザートークン）。どちらも設定のユーザーとパスワードを使い、パスワードがなければ何も提供しません。
 * **他のノードと同じパネルと更新：** ノードには A.R.M.O.R. のノードおよび EH3D-NODE-BUNGARD と同じ Web パネルがあります（下部に言語選択とサインアウトのあるグループ化メニュー、概要、メインが切れたときの最大3つの予備ネットワークを持つ Wi-Fi ページ、カメラ・ストリーム・レーザー・スピンドルの設定を編集するヘッドページ、ヘルプ、情報、ユーザー、ログ）。ファームウェアスロットの双方向コピーと、このプロジェクトの最新の GitHub リリースからの更新（リリースが公開する SHA-256 を検証し、アドレスはプロジェクト自身のものに限り、管理者だけが実行できます。リリースは署名されていません）にも対応します。ファームウェアの基盤は EH3D-NODE-BUNGARD と共通です。
 
 ## 🧩 EH3D での役割
@@ -166,7 +166,7 @@ EH3D-NODE-BUNGARD-AUX は Bungard CCD マシンのドリルヘッドのノード
 | スピンドルのパルス | GPIO 1 本（menuconfig の `AUX_RPM_GPIO`）、立ち上がりエッジ | `main/sensors.cpp` |
 | 保護出力 | GPIO 1 本（`AUX_PROTECT_GPIO`）、スピンドルが止まるべきとき Low | `main/sensors.cpp` |
 | レーザーと温度 | レーザーは I2C、温度センサーはワンワイヤ。ドライバーは書かれていますが一度も動かしていません（赤外線温度計 MLX90614 は I2C バスを共有し、DS18B20 は 1 本のピン、NTC はアナログ入力を使います） | `main/sensors.cpp` |
-| RTSP | `rtsp://アドレス:ポート/stream1`：OPTIONS、DESCRIBE、SETUP、PLAY、PAUSE、GET_PARAMETER、TEARDOWN。JPEG over RTP を UDP または TCP インターリーブで。Digest または Basic のログイン | `core/rtsp.hpp`, `core/rtsp_session.hpp`, `core/rtp_jpeg.hpp`, `main/stream.cpp` |
+| RTSP | `rtsp://アドレス:ポート/stream1`：OPTIONS、DESCRIBE、SETUP、PLAY、PAUSE、GET_PARAMETER、TEARDOWN。JPEG over RTP を UDP または TCP インターリーブで。ログイン（既定は Digest、Basic と平文の ONVIF は `stream_allow_plain` を設定した場合のみ） | `core/rtsp.hpp`, `core/rtsp_session.hpp`, `core/rtp_jpeg.hpp`, `main/stream.cpp` |
 | ONVIF | マルチキャストアドレス `239.255.255.250:3702` の WS-Discovery、`/onvif/device_service` と `/onvif/media_service` の SOAP（プロファイル S：機能、サービス、プロファイル、エンコーダー、ストリームとスナップショットのアドレス）。スナップショットは `/snapshot.jpg` | `core/onvif.hpp`, `main/stream.cpp` |
 
 ## ⚙️ 設定

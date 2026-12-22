@@ -6,7 +6,7 @@
 // EH3D-NODE-BUNGARD-AUX - core/rtsp_session.hpp
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 // The session of one RTSP connection, as an IP camera keeps it: SDP of the video, the transport the player chooses (UDP or interleaved in the TCP connection), the login
-// with Digest or Basic, and the states Init, Ready, Playing and Ended. `RtspSession::handle` takes a request and gives the text of the answer and says what the sender
+// with Digest (Basic only when the settings allow it), and the states Init, Ready, Playing and Ended. `RtspSession::handle` takes a request and gives the text of the answer and says what the sender
 // of the pictures has to do next.
 #pragma once
 

@@ -580,6 +580,7 @@ function headPage() {
         hf("fOnvifOn", "onvif_enabled", { type: "checkbox" }),
         hf("fStreamUser", "stream_user", { max: 32 }),
         secret("fStreamPassword", "stream_password", t("fStreamPasswordHint")),
+        hf("fStreamAllowPlain", "stream_allow_plain", { type: "checkbox", hint: t("fStreamAllowPlainHint") }),
         secret("fToken", "token", t("fTokenHint")),
         !h.token_set ? note(t("noTokenNote"), "info") : null),
       card(t("hLaser"), el("p", { class: "muted" }, t("hLaserIntro")),

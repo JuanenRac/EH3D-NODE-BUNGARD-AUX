@@ -54,7 +54,7 @@ GPL-3.0-or-later - see LICENSE
 | 激光（工作台高度） | 🟡 | 由多次读数得出的测量（中位数、丢弃异常读数、检查离散度、量程和偏移）已测试；VL53L1X 的驱动已编写但从未运行，因此尚未做过任何测量。 |
 | 主轴 | 🟡 | 由传感器脉冲得出的转速（每转任意脉冲数，脉冲停止即视为停转）、带警告、临界值和回差的温度以及保护输出已测试；DS18B20、NTC 和 MLX90614 的驱动已编写但从未运行。 |
 | 摄像头 | 🟠 | MJPEG 视频流已按板子的摄像头接口编写，需要在 menuconfig 中填写板子的引脚；尚未运行。 |
-| 视频（RTSP、ONVIF） | 🟡 | RTSP 会话（OPTIONS、DESCRIBE、SETUP、PLAY、PAUSE、TEARDOWN，走 UDP 或 TCP 连接内，Digest 与 Basic 登录）、JPEG 的 RTP 载荷、ONVIF 的发现与 SOAP 服务（配置文件、带尺寸的编码器、流与快照地址、用户令牌）已在电脑上测试；还没有播放器或录像机从真实板子取过视频。 |
+| 视频（RTSP、ONVIF） | 🟡 | RTSP 会话（OPTIONS、DESCRIBE、SETUP、PLAY、PAUSE、TEARDOWN，走 UDP 或 TCP 连接内，登录（默认 Digest；Basic 和明文 ONVIF 需开启 `stream_allow_plain`））、JPEG 的 RTP 载荷、ONVIF 的发现与 SOAP 服务（配置文件、带尺寸的编码器、流与快照地址、用户令牌）已在电脑上测试；还没有播放器或录像机从真实板子取过视频。 |
 | 真实硬件 | 🔴 | 没有板子运行过这份固件，也没有连接过任何机床。 |
 | 文档 | 🟡 | 八种语言的 README、设置参考和硬件说明。 |
 
@@ -66,7 +66,7 @@ GPL-3.0-or-later - see LICENSE
 * **protect 输出受到监视：** 写入它的任务已订阅任务看门狗，并列在节点守卫期望的任务中，因此卡死时芯片会重启，引脚恢复为输入，停止线随之断开，而不是让输出一直保持开启。这些都没有在电路板上运行过。
 * **摄像头与网络**：摄像头视频以 MJPEG 提供在 `/stream`，读数在 `/api/status`，通过有线网口（SPI 上的 W5500）；令牌保护测量和摄像头。
 * **设置**：每个调校值（网络、摄像头、激光、主轴、温度、保护输出）都是节点的设置，保存在闪存中并在网页面板编辑，绝不是代码里的数字；超出范围的值会连同原因一起被拒绝。
-* **像 IP 摄像头一样发送视频**：RTSP（`rtsp://地址/stream1`，JPEG over RTP，走 UDP 或 TCP 连接内，Digest 或 Basic 登录）和 ONVIF（WS-Discovery 让录像机和管理软件找到节点，以及 S 配置文件的服务：配置文件、带摄像头可用尺寸的编码器、流与快照地址、用户令牌）；两者都用设置里的用户名和密码，没有密码就不提供任何服务。
+* **像 IP 摄像头一样发送视频**：RTSP（`rtsp://地址/stream1`，JPEG over RTP，走 UDP 或 TCP 连接内，登录（默认 Digest；Basic 和明文 ONVIF 需开启 `stream_allow_plain`））和 ONVIF（WS-Discovery 让录像机和管理软件找到节点，以及 S 配置文件的服务：配置文件、带摄像头可用尺寸的编码器、流与快照地址、用户令牌）；两者都用设置里的用户名和密码，没有密码就不提供任何服务。
 * **面板与更新，与其他节点一致：** 节点具有 A.R.M.O.R. 节点和 EH3D-NODE-BUNGARD 的网页面板（分组菜单，底部有语言选择和退出登录；概览页；最多三个备用网络的 Wi-Fi 页，主网络断开时使用；编辑摄像头、视频流、激光和主轴设置的“钻头”页；帮助；关于；用户；日志），支持把一个固件槽复制到另一个（双向），以及从本项目最新的 GitHub 发布版更新（校验发布版公布的 SHA-256，地址必须是项目自己的，且只有管理员才能发起；发布版未签名）。它与 EH3D-NODE-BUNGARD 共用固件基础。
 
 ## 🧩 在 EH3D 中的角色
@@ -166,7 +166,7 @@ EH3D-NODE-BUNGARD-AUX 是 Bungard CCD 机床钻头上的节点，与 EH3D-NODE-B
 | 主轴脉冲 | 一个 GPIO（menuconfig 中的 `AUX_RPM_GPIO`），上升沿 | `main/sensors.cpp` |
 | 保护输出 | 一个 GPIO（`AUX_PROTECT_GPIO`），主轴必须停止时为低 | `main/sensors.cpp` |
 | 激光与温度 | 激光用 I2C，温度传感器用单总线；驱动已编写但从未运行（红外测温 MLX90614 共用 I2C 总线，DS18B20 用一个引脚，NTC 用一个模拟输入） | `main/sensors.cpp` |
-| RTSP | `rtsp://地址:端口/stream1`：OPTIONS、DESCRIBE、SETUP、PLAY、PAUSE、GET_PARAMETER、TEARDOWN；JPEG over RTP，走 UDP 或 TCP 交错；Digest 或 Basic 登录 | `core/rtsp.hpp`, `core/rtsp_session.hpp`, `core/rtp_jpeg.hpp`, `main/stream.cpp` |
+| RTSP | `rtsp://地址:端口/stream1`：OPTIONS、DESCRIBE、SETUP、PLAY、PAUSE、GET_PARAMETER、TEARDOWN；JPEG over RTP，走 UDP 或 TCP 交错；登录（默认 Digest；Basic 和明文 ONVIF 需开启 `stream_allow_plain`） | `core/rtsp.hpp`, `core/rtsp_session.hpp`, `core/rtp_jpeg.hpp`, `main/stream.cpp` |
 | ONVIF | 多播地址 `239.255.255.250:3702` 上的 WS-Discovery；`/onvif/device_service` 与 `/onvif/media_service` 上的 SOAP（S 配置文件：能力、服务、配置文件、编码器、流与快照地址）；快照在 `/snapshot.jpg` | `core/onvif.hpp`, `main/stream.cpp` |
 
 ## ⚙️ 配置

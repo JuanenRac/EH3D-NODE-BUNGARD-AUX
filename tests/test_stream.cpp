@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "../core/admin_sources.hpp"
+#include "../core/api_gate.hpp"
 #include "../core/hash.hpp"
 #include "../core/improv.hpp"
 #include "../core/onvif.hpp"
@@ -485,11 +486,57 @@ static void only_the_mapped_form_of_ipv6_is_an_ipv4_source() {
     CHECK(eh3d::improv::wifi_rpc_allowed(true, false) && !eh3d::improv::wifi_rpc_allowed(false, false) && !eh3d::improv::wifi_rpc_allowed(true, true));
 }
 
+// ---- the routes of the programs: the networks of the panel, the brake on wrong tokens, then the token ------------------------------------------------------------------
+static void the_routes_of_the_programs_filter_the_source_and_brake_wrong_tokens() {
+    Settings s;
+    s.token = "a-long-token-of-the-programs";
+    Request r;
+    r.method = "GET";
+    r.path = "/api/snapshot";
+    LoginBrake::Rules rules;
+    rules.free_tries = 3;
+    rules.first_wait_ms = 1000;
+    rules.max_wait_ms = 8000;
+    LoginBrake brake(rules);
+    const std::uint32_t a = 0xC0A80101u, b = 0xC0A80102u;
+    auto no_session = [] { return false; };
+    auto session = [] { return true; };
+    // a source outside the networks is refused before the token is looked at, even with the right one
+    CHECK(gate_request(s, Route::Snapshot, s.token, r, false, a, 0, brake, no_session) == Gate::SourceRefused);
+    CHECK(gate_status(Gate::SourceRefused) == 403 && gate_status(Gate::Locked) == 429 && gate_status(Gate::Unauthorized) == 401);
+    // a request with no token is only a first try: it counts as nothing
+    for (int i = 0; i < 10; ++i) CHECK(gate_request(s, Route::Snapshot, "", r, true, a, 0, brake, no_session) == Gate::Unauthorized);
+    CHECK(brake.failures(a) == 0);
+    // wrong tokens count; after the free tries the source is locked, and the right token does not open it while it waits
+    CHECK(gate_request(s, Route::Snapshot, "wrong-1", r, true, a, 0, brake, no_session) == Gate::Unauthorized);
+    CHECK(gate_request(s, Route::Snapshot, "wrong-2", r, true, a, 0, brake, no_session) == Gate::Unauthorized);
+    CHECK(gate_request(s, Route::Snapshot, "wrong-3", r, true, a, 0, brake, no_session) == Gate::Unauthorized);
+    CHECK(gate_request(s, Route::Snapshot, s.token, r, true, a, 500, brake, no_session) == Gate::Locked);
+    CHECK(gate_request(s, Route::Snapshot, s.token, r, true, b, 500, brake, no_session) == Gate::Go);   // another source is not touched
+    CHECK(gate_request(s, Route::Snapshot, s.token, r, true, a, 1000, brake, no_session) == Gate::Go);   // the wait is over
+    CHECK(brake.failures(a) == 0);                                                                        // and the right token puts the count back
+    // the token in the query counts like the one in the header
+    r.query = "token=wrong";
+    CHECK(gate_request(s, Route::Snapshot, "", r, true, b, 2000, brake, no_session) == Gate::Unauthorized && brake.failures(b) == 1);
+    r.query = "";
+    // the status is open to a source inside the networks and a wrong token on it is no guess
+    r.path = "/api/status";
+    CHECK(gate_request(s, Route::Status, "wrong", r, true, b, 2000, brake, no_session) == Gate::Go && brake.failures(b) == 1);
+    CHECK(gate_request(s, Route::Status, "", r, false, b, 2000, brake, no_session) == Gate::SourceRefused);
+    // a person signed in to the panel is let in without the token, but not to calibrate
+    CHECK(gate_request(s, Route::Snapshot, "", r, true, b, 2000, brake, session) == Gate::Go);
+    CHECK(gate_request(s, Route::Calibrate, "", r, true, b, 2000, brake, session) == Gate::Unauthorized);
+    // a node without a token refuses every route that measures, and a token it was never given is a wrong one
+    Settings none;
+    CHECK(gate_request(none, Route::Measure, "x", r, true, 0xC0A80109u, 0, brake, no_session) == Gate::Unauthorized);
+}
+
 int main() {
     the_brake_locks_a_source_after_its_free_tries_and_doubles_the_wait();
     the_password_is_not_taken_as_it_is_unless_the_setting_says_so();
     a_user_token_is_good_once_and_only_when_it_is_fresh();
     only_the_mapped_form_of_ipv6_is_an_ipv4_source();
+    the_routes_of_the_programs_filter_the_source_and_brake_wrong_tokens();
     hashes();
     request_parsing();
     rtsp_flow();

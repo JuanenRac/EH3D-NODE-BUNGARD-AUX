@@ -23,6 +23,7 @@
 #include "freertos/task.h"
 #include "sdkconfig.h"
 
+#include "../core/api_gate.hpp"
 #include "../core/aux_config.hpp"
 #include "../core/camera.hpp"
 #include "../core/laser.hpp"
@@ -44,6 +45,9 @@ const char* TAG = "aux-head";
 
 bungard_aux::Settings settings;   // the `head` section of the settings of the node, as it was when the node started
 bungard_aux::Thermal thermal(55.0, 70.0, 3.0);
+// the brake on wrong access tokens of the routes of the programs (set from the settings when the head starts)
+std::mutex api_brake_lock;
+bungard_aux::LoginBrake api_brake;
 volatile bool protect_is_open = true;
 // why it is open, how often it has opened and when last: the watch task writes it, the status reads it
 std::mutex protect_lock;
@@ -160,11 +164,19 @@ bool allowed(httpd_req_t* req, bungard_aux::Route route, bungard_aux::Request& r
     std::size_t q = uri.find('?');
     r.path = q == std::string::npos ? uri : uri.substr(0, q);
     r.query = q == std::string::npos ? "" : uri.substr(q + 1);
-    if (bungard_aux::authorized(settings, route, bearer_of(req), r)) return true;
-    // a person signed in to the panel sees the camera and measures without the access token of the programs (the picture of the panel cannot carry a header)
-    if (bungard_aux::session_may(route) && eh3d::web::signed_in(req)) return true;
-    httpd_resp_set_status(req, "401 Unauthorized");
-    httpd_resp_send(req, "{\"error\":\"unauthorized\"}", HTTPD_RESP_USE_STRLEN);
+    // the networks of the panel first, then the brake on wrong tokens (per source address, the settings of the camera's brake), then the token or the session of the panel
+    const std::uint32_t source = eh3d::web::request_source(req);
+    const bool source_ok = eh3d::web::source_allowed(source);
+    const std::uint32_t now = static_cast<std::uint32_t>(esp_timer_get_time() / 1000);
+    bungard_aux::Gate gate;
+    {
+        std::lock_guard<std::mutex> hold(api_brake_lock);
+        gate = bungard_aux::gate_request(settings, route, bearer_of(req), r, source_ok, source, now, api_brake, [&] { return eh3d::web::signed_in(req); });
+    }
+    if (gate == bungard_aux::Gate::Go) return true;
+    httpd_resp_set_status(req, gate == bungard_aux::Gate::SourceRefused ? "403 Forbidden" : gate == bungard_aux::Gate::Locked ? "429 Too Many Requests" : "401 Unauthorized");
+    const char* body = gate == bungard_aux::Gate::SourceRefused ? "{\"error\":\"forbidden\"}" : gate == bungard_aux::Gate::Locked ? "{\"error\":\"too_many_attempts\"}" : "{\"error\":\"unauthorized\"}";
+    httpd_resp_send(req, body, HTTPD_RESP_USE_STRLEN);
     return false;
 }
 
@@ -494,6 +506,14 @@ namespace head {
 
 void start(const bungard_aux::Settings& s) {
     settings = s;
+    {
+        std::lock_guard<std::mutex> hold(api_brake_lock);
+        bungard_aux::LoginBrake::Rules rules;
+        rules.free_tries = s.stream_brake_tries;
+        rules.first_wait_ms = s.stream_brake_first_wait_s * 1000u;
+        rules.max_wait_ms = s.stream_brake_max_wait_s * 1000u;
+        api_brake = bungard_aux::LoginBrake(rules);
+    }
     thermal = bungard_aux::Thermal(settings.temp_warn_c, settings.temp_critical_c, settings.temp_hysteresis_c);
     {
         // the name of the node, for the status (the settings are a big structure: on the heap)

@@ -6,7 +6,7 @@
 // EH3D-NODE-BUNGARD-AUX - core/rtsp.hpp
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 // The RTSP side of the node, as an IP camera has it (RFC 2326): the requests OPTIONS, DESCRIBE, SETUP, PLAY, PAUSE, GET_PARAMETER and TEARDOWN, the SDP that
-// describes the video (JPEG over RTP, see rtp_jpeg.hpp), the transport over UDP or interleaved in the TCP connection, the login with Digest or Basic, and the state of
+// describes the video (JPEG over RTP, see rtp_jpeg.hpp), the transport over UDP or interleaved in the TCP connection, the login with Digest (Basic only when the settings allow it), and the state of
 // one session. `RtspSession::handle` takes the text of a request and gives the text of the answer, and says what the sender of the pictures has to do next, so the
 // state machine is tested without a network.
 #pragma once

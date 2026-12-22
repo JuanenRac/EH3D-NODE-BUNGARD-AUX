@@ -238,6 +238,20 @@ def check_protect_reasons(table, app, problems):
         problems.append("the status page does not show protect_reason and protect_trips")
 
 
+def check_stream_switch(table, app, problems):
+    """The switch that lets the camera take its password in the clear (Basic, plain ONVIF) is in the panel, off by default in the node, and told in the eight languages."""
+    if not re.search(r'hf\("fStreamAllowPlain", "stream_allow_plain", \{[^}]*type: "checkbox"', app):
+        problems.append("the stream card does not paint the switch stream_allow_plain")
+    for key in ("fStreamAllowPlain", "fStreamAllowPlainHint"):
+        if key not in table:
+            problems.append(f"{key} is missing")
+    config = (ROOT / "core" / "aux_config.hpp").read_text(encoding="utf-8")
+    if not re.search(r"bool stream_allow_plain = false;", config):
+        problems.append("stream_allow_plain is not off by default in core/aux_config.hpp")
+    if '"stream_allow_plain"' not in (ROOT / "core" / "node_config.hpp").read_text(encoding="utf-8"):
+        problems.append("the node does not send stream_allow_plain to the panel")
+
+
 def main():
     problems = []
     text = (PANEL / "text.js").read_text(encoding="utf-8")
@@ -273,6 +287,7 @@ def main():
     codes = check_firmware_codes(table, problems)
     check_bodies(app, problems)
     check_protect_reasons(table, app, problems)
+    check_stream_switch(table, app, problems)
 
     packed = sum(len(gzip.compress(data, 9, mtime=0)) for data in (
         (PANEL / "index.html").read_bytes(),

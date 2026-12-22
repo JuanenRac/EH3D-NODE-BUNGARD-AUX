@@ -118,6 +118,7 @@ The verdict is `fail` when any code of severity `fail` is raised, `warn` when th
 * RTSP and the snapshot ask for Digest. The ONVIF user token is taken only as a digest, fresh within five minutes of the clock of the node (when it knows the time) and with a nonce that has not been used before. Basic and the plain ONVIF password are refused unless `stream_allow_plain` is on (off by default).
 * The ONVIF route, the snapshot route and the RTSP port follow `admin_sources`: a source outside it gets `403` (RTSP: the connection is closed). Only the IPv4-mapped form of an IPv6 address counts as an IPv4 source; any other address is refused.
 * A source that sends `stream_brake_tries` wrong logins in a row (5; 0 is no brake) is refused (`429`) for `stream_brake_first_wait_s` (2 s), and the wait doubles with each further wrong login up to `stream_brake_max_wait_s` (300 s). A right login puts the count back. Eight sources are kept at a time.
+* The routes of the programs (`/api/status`, `/api/measure`, `/api/snapshot`, `/api/light`, `/stream`, ...) follow the same rules: a source outside `admin_sources` gets `403`, a source that sends `stream_brake_tries` wrong access tokens in a row gets `429` while it waits (the right token does not open it then), and a right token puts the count back. A request with no token counts as nothing. The switch `stream_allow_plain` is in the stream card of the panel.
 * Wi-Fi over the USB setup protocol (Improv) is taken only while the node has no user.
 
 ## The simulator
