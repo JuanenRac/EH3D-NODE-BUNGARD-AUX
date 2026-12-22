@@ -16,6 +16,8 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **Portuguese of Portugal in the panel:** the panel no longer addresses the person as "você" (the word is now "tu", and the note about the copy of the settings says "o utilizador"), and the sentence about loading a `.bin` file no longer uses Brazilian gerunds.
+
 - **The switch `stream_allow_plain` is in the panel:** the stream card has a checkbox (off by default, with a warning text in the eight languages) for the Basic login and the plain ONVIF password, and a check of the panel texts keeps it painted, translated and off by default.
 - The README and its seven translations said that the camera takes "Digest or Basic": they now say Digest by default, Basic and ONVIF in the clear only with `stream_allow_plain`.
 - The README now starts with the name and e-mail of the author.
