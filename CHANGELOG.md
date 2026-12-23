@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.7] - The panel asks the password again for protection and user changes (not tried on a board)
+
 ### Security
 
 - **CHANGE OF BEHAVIOUR: the ways around the question for the password are closed (written and tested on a computer; nothing was seen on a board):** creating a user, setting any password, making somebody an administrator and resetting the node to factory settings now ask for the current password of the person signed in. So do everything the protect output reads of the temperature and the speed of the spindle (critical temperature, maximum speed, sensors), and what keeps strangers from the camera and token routes. Same limit on wrong passwords as the sign-in. A program that uses these routes must send `password_again`.
