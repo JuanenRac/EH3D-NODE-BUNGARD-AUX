@@ -34,6 +34,17 @@ void what_asks_for_the_password() {
   s = base; s.node_name = "other"; s.head.camera_enabled = !s.head.camera_enabled; s.head.temp_warn_c += 1; s.head.temp_hysteresis_c += 1; s.head.rpm_hysteresis += 1;
   s.head.light_level += 1; s.head.laser_samples += 1;
   CHECK(!password_again::needed(base, s));   // every other setting is saved as before
+
+  // through the documents the panel sends: the head on its own and the whole configuration
+  Settings out = base;
+  eh3d::config::Problems problems;
+  eh3d::json::Value document;
+  CHECK(eh3d::json::parse(R"({"protect_latch":true,"password_again":"secret-password"})", document));
+  eh3d::config::head_read(document, out.head, problems);
+  CHECK(problems.empty() && password_again::needed(base, out));
+  CHECK(eh3d::config::to_json(out, true).find("secret-password") == std::string::npos);
+  CHECK(eh3d::config::load(eh3d::config::to_json(base, true), base, out, problems) && !password_again::needed(base, out));
+  CHECK(eh3d::config::load(R"({"head":{"temp_sensor":"ntc"}})", base, out, problems) && password_again::needed(base, out));
 }
 
 // Whatever can undo a protection asks too: what the protect output reads of the spindle, and what keeps strangers from the routes that take a token or a password.
@@ -53,16 +64,6 @@ void what_could_undo_a_protection() {
   s = base; s.head.stream_allow_plain = s.head.laser_calibration_enabled = false;
   CHECK(!password_again::needed(base, s));   // switching them off only makes the node safer
 
-  // through the documents the panel sends: the head on its own and the whole configuration
-  Settings out = base;
-  eh3d::config::Problems problems;
-  eh3d::json::Value document;
-  CHECK(eh3d::json::parse(R"({"protect_latch":true,"password_again":"secret-password"})", document));
-  eh3d::config::head_read(document, out.head, problems);
-  CHECK(problems.empty() && password_again::needed(base, out));
-  CHECK(eh3d::config::to_json(out, true).find("secret-password") == std::string::npos);
-  CHECK(eh3d::config::load(eh3d::config::to_json(base, true), base, out, problems) && !password_again::needed(base, out));
-  CHECK(eh3d::config::load(R"({"head":{"temp_sensor":"ntc"}})", base, out, problems) && password_again::needed(base, out));
 }
 
 // Creating a user, changing a password and making somebody an administrator ask too: without that, an open session makes itself a password that answers every other question.
