@@ -105,7 +105,6 @@ class ToyHead:
                 docs = {
                     "/api/v1/status": {"version": "0.0.2", "uptime_s": 5, "ip": "127.0.0.1"},
                     "/api/v1/config": {"node": {"name": "toy"}},
-                    "/api/v1/config/export": {"node": {"name": "toy"}, "sta": {"password": WIFI_SECRET, "backup": []}},
                     "/api/v1/head": {"camera": True},
                     "/api/v1/head/status": {"ok": True},
                     "/api/v1/ota/progress": {"state": "idle"},
@@ -118,11 +117,16 @@ class ToyHead:
                 n = int(self.headers.get("Content-Length") or 0)
                 body = self.rfile.read(n)
                 path, _, query = self.path.partition("?")
-                node.writes.append(self.path)
+                if self.path != "/api/v1/config/export":   # a POST that changes nothing: it carries the password
+                    node.writes.append(self.path)
                 if path == "/api/v1/login":
                     if json.loads(body).get("password") == PASSWORD:
                         return self._send(200, {"ok": True}, cookie=True)
                     return self._send(401, {"error": "wrong_credentials"})
+                if path == "/api/v1/config/export":
+                    if json.loads(body or b"{}").get("password_again") != PASSWORD:
+                        return self._send(403, {"error": "password_again"})
+                    return self._send(200, {"node": {"name": "toy"}, "sta": {"password": WIFI_SECRET, "backup": []}})
                 if not self._token():
                     return self._send(401, {"error": "unauthorized"})
                 if path == "/api/measure":
