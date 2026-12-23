@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.8] - The password is asked again to export, change the token or the network and delete a user (not tried on a board)
+
 ### Added
 
 - **A contract test between EH3D-SERVER and the node of the drill head runs in the CI:** every route the server asks the node for, the words of its queries and the fields it reads of the answer have to be in the firmware (`suite_contract.py --only nodes` of EH3D-DOCS; it reads both sources, nothing is run against a board).
