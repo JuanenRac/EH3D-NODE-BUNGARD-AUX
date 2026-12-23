@@ -50,7 +50,7 @@ HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus 
 | System | Neustart, Werksreset, periodischer Neustart, Zeitzone und NTP, Einstellungen exportieren und importieren (der Export enthält Geheimnisse: privat halten). |
 | Help / About | Ein Hilfethema je Seite. |
 
-**Manche Änderungen verlangen das Passwort erneut.** Eine Änderung an `protect_output`, `protect_latch` oder `temp_sensor` oder das Einschalten von `allow_unsigned_upload` wird nicht allein aufgrund einer offenen Sitzung gespeichert: Der Knoten verlangt das Passwort der angemeldeten Person und prüft es selbst (`password_again` im Inhalt der Anfrage). Falsche Passwörter zählen für dieselbe Grenze wie bei der Anmeldung, und das Passwort wird nie gespeichert oder protokolliert. Alle anderen Einstellungen werden wie bisher gespeichert.
+**Manches verlangt das Passwort erneut.** Eine offene Sitzung allein genügt nicht, um: einen Benutzer anzulegen, irgendein Passwort zu ändern (auch das eigene), jemanden zum Administrator zu machen, den Knoten auf Werkseinstellungen zurückzusetzen oder Folgendes zu ändern: `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*` oder das Einschalten von `stream_allow_plain`, `laser_calibration_enabled` oder `allow_unsigned_upload`. Der Knoten verlangt das Passwort der angemeldeten Person und prüft es selbst (`password_again` im Inhalt der Anfrage; `current` beim Ändern des eigenen Passworts). Falsche Passwörter zählen für dieselbe Grenze wie bei der Anmeldung, und das Passwort wird nie gespeichert oder protokolliert. Alle anderen Einstellungen werden wie bisher gespeichert, ebenso das Entziehen eines Rechts oder das Löschen eines Benutzers.
 
 ## Schnittstellen
 
@@ -155,7 +155,7 @@ Ablehnungen der Web-Oberfläche:
 | `403 outside_network` | Die Anfrage kommt aus einem nicht erlaubten Netz. |
 | `403 forbidden` | Ihre Rolle darf das nicht. |
 | `429 too_many_attempts` | Zu viele falsche Passwörter; `wait_s` Sekunden warten. |
-| `403 password_again` | Diese Änderung verlangt das Passwort erneut. |
+| `403 password_again` | Diese Aktion verlangt das Passwort erneut. |
 | `403 wrong_password` | Das erneut eingegebene Passwort ist falsch. |
 | `invalid` | Eine Einstellung ist falsch; `problems` nennt jedes Feld. |
 | `422 would_lock_out` | Die neue Liste erlaubter Netze würde Sie aussperren. |

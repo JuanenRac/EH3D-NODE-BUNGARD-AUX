@@ -50,7 +50,7 @@ HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo
 | System | Riavvio, ripristino di fabbrica, riavvio periodico, fuso orario e NTP, esportazione e importazione delle impostazioni (l'esportazione contiene segreti: tenerla privata). |
 | Help / About | Un argomento di aiuto per ogni pagina. |
 
-**Alcune modifiche richiedono di nuovo la password.** La modifica di `protect_output`, `protect_latch` o `temp_sensor`, o l'attivazione di `allow_unsigned_upload` non viene salvata con la sola sessione aperta: il nodo chiede la password della persona che ha effettuato l'accesso e la verifica da sé (`password_again` nel corpo della richiesta). Le password errate contano nello stesso limite dell'accesso, e la password non viene mai salvata né registrata. Le altre impostazioni si salvano come prima.
+**Alcune azioni richiedono di nuovo la password.** La sola sessione aperta non basta per: creare un utente, cambiare qualsiasi password (anche la propria), rendere qualcuno amministratore, ripristinare il nodo alle impostazioni di fabbrica o modificare `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, o l'attivazione di `stream_allow_plain`, `laser_calibration_enabled` o `allow_unsigned_upload`. Il nodo chiede la password della persona che ha effettuato l'accesso e la verifica da sé (`password_again` nel corpo della richiesta; `current` quando si cambia la propria password). Le password errate contano nello stesso limite dell'accesso, e la password non viene mai salvata né registrata. Le altre impostazioni si salvano come prima, così come togliere un diritto o eliminare un utente.
 
 ## Interfacce
 
@@ -155,7 +155,7 @@ Rifiuti del pannello web:
 | `403 outside_network` | La richiesta viene da una rete non consentita. |
 | `403 forbidden` | Il ruolo non lo permette. |
 | `429 too_many_attempts` | Troppe password errate; attendere `wait_s` secondi. |
-| `403 password_again` | Questa modifica richiede di nuovo la password. |
+| `403 password_again` | Questa azione richiede di nuovo la password. |
 | `403 wrong_password` | La password reinserita è errata. |
 | `invalid` | Un'impostazione è errata; `problems` indica ogni campo. |
 | `422 would_lock_out` | Il nuovo elenco di reti consentite vi escluderebbe. |

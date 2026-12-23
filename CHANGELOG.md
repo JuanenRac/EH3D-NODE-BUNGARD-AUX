@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### Security
 
+- **CHANGE OF BEHAVIOUR: the ways around the question for the password are closed (written and tested on a computer; nothing was seen on a board):** creating a user, setting any password, making somebody an administrator and resetting the node to factory settings now ask for the current password of the person signed in. So do everything the protect output reads of the temperature and the speed of the spindle (critical temperature, maximum speed, sensors), and what keeps strangers from the camera and token routes. Same limit on wrong passwords as the sign-in. A program that uses these routes must send `password_again`.
+
 - **CHANGE OF BEHAVIOUR: some settings of the panel ask for the password again (written and tested on a computer; nothing was seen on a board):** changing the protect output (`protect_output`, `protect_latch`) or the temperature sensor (`temp_sensor`), or switching on unsigned uploads (`allow_unsigned_upload`) is no longer saved on an open session alone. The node asks for the password of the person signed in and checks it itself, with the same limit on wrong passwords as the sign-in; the password is never stored or logged. A program that sends these changes to the panel's routes must add `password_again` to the body. Every other setting is saved as before.
 
 ## [0.1.6] - A rejected image cannot boot and slow requests are cut (not tried on a board)
