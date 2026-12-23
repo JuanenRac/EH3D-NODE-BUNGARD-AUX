@@ -134,6 +134,7 @@ Codici di autodiagnosi (in `selfcheck_codes`; il verdetto è `ok`, `warn` o `fai
 | `AUX-S01` | warn | Anello LED non trovato. |
 | `AUX-S02` | warn | Nessun token. |
 | `AUX-S03` | info | RTSP/ONVIF attivi senza password. |
+| `AUX-U01` | warn | Caricamenti senza firma accettati (impostazione da banco). |
 
 Risposte delle richieste:
 

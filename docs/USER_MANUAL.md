@@ -134,6 +134,7 @@ Self-check codes (in `selfcheck_codes`; the verdict is `ok`, `warn` or `fail`):
 | `AUX-S01` | warn | LED ring not found. |
 | `AUX-S02` | warn | No token. |
 | `AUX-S03` | info | RTSP/ONVIF on without password. |
+| `AUX-U01` | warn | Unsigned uploads accepted (bench setting). |
 
 Answers of the requests:
 

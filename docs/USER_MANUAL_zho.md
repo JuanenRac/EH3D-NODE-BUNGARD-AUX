@@ -134,6 +134,7 @@ PUT  /api/v1/config head account
 | `AUX-S01` | warn | 未找到 LED 环。 |
 | `AUX-S02` | warn | 无令牌。 |
 | `AUX-S03` | info | RTSP/ONVIF 开启但无密码。 |
+| `AUX-U01` | warn | 接受无签名的上传(台架设置)。 |
 
 请求的应答：
 

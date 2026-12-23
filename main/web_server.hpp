@@ -6,6 +6,7 @@
 // EH3D-NODE-BUNGARD-AUX - the node's web panel and its JSON API.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 #pragma once
+#include <cstddef>
 #include <string>
 
 #include "esp_http_server.h"
@@ -33,6 +34,20 @@ bool signed_in(httpd_req_t* r);
 // IPv4 address, and an address that is not readable is never allowed), and whether the networks of the panel's `admin_sources` setting include it.
 std::uint32_t request_source(httpd_req_t* r);
 bool source_allowed(std::uint32_t address);
+
+// Every handler of the server is registered as bounded<handler>: what it leaves of a request body is read with a limit of time, never for as long as the client cares to send it.
+void begin_body();
+void finish_body(httpd_req_t* r);
+template <esp_err_t (*Handler)(httpd_req_t*)>
+esp_err_t bounded(httpd_req_t* r) {
+  begin_body();
+  const esp_err_t result = Handler(r);
+  if (result == ESP_OK) finish_body(r);   // after ESP_FAIL the server closes the connection without reading it
+  return result;
+}
+
+// The `total` bytes of a request body into `to`, within the limits of core/body_read.hpp; false when the client did not send them in time.
+bool take_body(httpd_req_t* r, char* to, std::size_t total);
 
 // Restarts the node after `delay_ms` (the answer that caused it has time to leave).
 void restart_after(unsigned delay_ms);

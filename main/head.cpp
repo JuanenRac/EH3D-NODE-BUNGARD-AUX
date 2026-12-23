@@ -534,17 +534,17 @@ void start(const bungard_aux::Settings& s) {
 
 void register_routes(httpd_handle_t server) {
     // before the wildcard handlers of the panel: the first one that matches answers
-    httpd_uri_t status = {"/api/status", HTTP_GET, status_handler, nullptr};
-    httpd_uri_t measure = {"/api/measure", HTTP_POST, measure_handler, nullptr};
-    httpd_uri_t stream = {"/stream", HTTP_GET, stream_handler, nullptr};
+    httpd_uri_t status = {"/api/status", HTTP_GET, eh3d::web::bounded<status_handler>, nullptr};
+    httpd_uri_t measure = {"/api/measure", HTTP_POST, eh3d::web::bounded<measure_handler>, nullptr};
+    httpd_uri_t stream = {"/stream", HTTP_GET, eh3d::web::bounded<stream_handler>, nullptr};
     httpd_register_uri_handler(server, &status);
     httpd_register_uri_handler(server, &measure);
     httpd_register_uri_handler(server, &stream);
-    httpd_uri_t light_get = {"/api/light", HTTP_GET, light_get_handler, nullptr};
-    httpd_uri_t light_set = {"/api/light", HTTP_POST, light_set_handler, nullptr};
-    httpd_uri_t snapshot = {"/api/snapshot", HTTP_GET, snapshot_handler, nullptr};
-    httpd_uri_t calibrate = {"/api/laser/calibrate", HTTP_POST, calibrate_handler, nullptr};
-    httpd_uri_t protect_ack = {"/api/protect/ack", HTTP_POST, protect_ack_handler, nullptr};
+    httpd_uri_t light_get = {"/api/light", HTTP_GET, eh3d::web::bounded<light_get_handler>, nullptr};
+    httpd_uri_t light_set = {"/api/light", HTTP_POST, eh3d::web::bounded<light_set_handler>, nullptr};
+    httpd_uri_t snapshot = {"/api/snapshot", HTTP_GET, eh3d::web::bounded<snapshot_handler>, nullptr};
+    httpd_uri_t calibrate = {"/api/laser/calibrate", HTTP_POST, eh3d::web::bounded<calibrate_handler>, nullptr};
+    httpd_uri_t protect_ack = {"/api/protect/ack", HTTP_POST, eh3d::web::bounded<protect_ack_handler>, nullptr};
     httpd_register_uri_handler(server, &calibrate);
     httpd_register_uri_handler(server, &protect_ack);
     httpd_register_uri_handler(server, &light_get);

@@ -57,6 +57,7 @@ inline const std::vector<Finding>& self_check_catalog() {
         {"AUX-S01", Severity::Warn, "the ring of LEDs is switched on in the settings but was not found", "light_enabled"},
         {"AUX-S02", Severity::Warn, "the node has no token: it refuses every command that changes something", "token"},
         {"AUX-S03", Severity::Info, "RTSP or ONVIF is on and has no password: nobody is served", "stream_password"},
+        {"AUX-U01", Severity::Warn, "uploaded firmware is accepted with no signature and no newer version (bench setting)", "allow_unsigned_upload"},
     };
     return all;
 }
@@ -140,6 +141,7 @@ inline Report self_check(const Status& s, const Settings& cfg) {
     if (cfg.light_enabled && !s.light && !grace) detail::raise(r, "AUX-S01");
     if (cfg.token.empty()) detail::raise(r, "AUX-S02");
     if ((cfg.rtsp_enabled || cfg.onvif_enabled) && cfg.stream_password.empty()) detail::raise(r, "AUX-S03");
+    if (cfg.allow_unsigned_upload) detail::raise(r, "AUX-U01");
     return r;
 }
 

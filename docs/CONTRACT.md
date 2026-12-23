@@ -112,6 +112,7 @@ The verdict is `fail` when any code of severity `fail` is raised, `warn` when th
 | `AUX-S01` | warn | the ring of LEDs is switched on in the settings but was not found | `light_enabled` |
 | `AUX-S02` | warn | the node has no token: it refuses every command that changes something | `token` |
 | `AUX-S03` | info | RTSP or ONVIF is on and has no password: nobody is served | `stream_password` |
+| `AUX-U01` | warn | uploaded firmware is accepted with no signature and no newer version (bench setting) | `allow_unsigned_upload` |
 
 ## The login of the camera
 

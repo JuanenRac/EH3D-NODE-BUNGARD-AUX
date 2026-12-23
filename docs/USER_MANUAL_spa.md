@@ -134,6 +134,7 @@ Códigos de autocomprobación (en `selfcheck_codes`; el veredicto es `ok`, `warn
 | `AUX-S01` | warn | Anillo de LED no encontrado. |
 | `AUX-S02` | warn | Sin token. |
 | `AUX-S03` | info | RTSP/ONVIF activos sin contraseña. |
+| `AUX-U01` | warn | Se aceptan subidas sin firma (ajuste de banco). |
 
 Respuestas de las peticiones:
 

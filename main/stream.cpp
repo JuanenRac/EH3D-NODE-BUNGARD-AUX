@@ -320,12 +320,7 @@ esp_err_t soap_handler(httpd_req_t* req) {
         return ESP_OK;
     }
     std::string body(req->content_len, '\0');
-    std::size_t got = 0;
-    while (got < body.size()) {
-        int n = httpd_req_recv(req, &body[got], body.size() - got);
-        if (n <= 0) return ESP_FAIL;
-        got += static_cast<std::size_t>(n);
-    }
+    if (!eh3d::web::take_body(req, body.data(), body.size())) return ESP_FAIL;   // no login has been asked yet: the body has a limit of time
     char now[24] = {};
     std::time_t t = std::time(nullptr);
     std::tm tmv = {};
@@ -409,13 +404,13 @@ void discovery_task(void*) {
 
 void register_http(httpd_handle_t h) {
     if (cfg.onvif_enabled) {
-        httpd_uri_t device = {"/onvif/device_service", HTTP_POST, soap_handler, nullptr};
-        httpd_uri_t media = {"/onvif/media_service", HTTP_POST, soap_handler, nullptr};
+        httpd_uri_t device = {"/onvif/device_service", HTTP_POST, eh3d::web::bounded<soap_handler>, nullptr};
+        httpd_uri_t media = {"/onvif/media_service", HTTP_POST, eh3d::web::bounded<soap_handler>, nullptr};
         httpd_register_uri_handler(h, &device);
         httpd_register_uri_handler(h, &media);
     }
     if (cfg.onvif_enabled || cfg.rtsp_enabled) {
-        httpd_uri_t snap = {"/snapshot.jpg", HTTP_GET, snapshot_handler, nullptr};
+        httpd_uri_t snap = {"/snapshot.jpg", HTTP_GET, eh3d::web::bounded<snapshot_handler>, nullptr};
         httpd_register_uri_handler(h, &snap);
     }
 }
