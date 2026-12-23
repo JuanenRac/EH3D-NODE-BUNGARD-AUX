@@ -50,6 +50,8 @@ HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo
 | System | Riavvio, ripristino di fabbrica, riavvio periodico, fuso orario e NTP, esportazione e importazione delle impostazioni (l'esportazione contiene segreti: tenerla privata). |
 | Help / About | Un argomento di aiuto per ogni pagina. |
 
+**Alcune modifiche richiedono di nuovo la password.** La modifica di `protect_output`, `protect_latch` o `temp_sensor`, o l'attivazione di `allow_unsigned_upload` non viene salvata con la sola sessione aperta: il nodo chiede la password della persona che ha effettuato l'accesso e la verifica da sé (`password_again` nel corpo della richiesta). Le password errate contano nello stesso limite dell'accesso, e la password non viene mai salvata né registrata. Le altre impostazioni si salvano come prima.
+
 ## Interfacce
 
 `/api/status` risponde sempre. Le altre richiedono il token come `Authorization: Bearer` (alcune accettano `?token=`, che può finire nei registri: preferire l'intestazione). Dettagli in CONTRACT.md.
@@ -153,6 +155,8 @@ Rifiuti del pannello web:
 | `403 outside_network` | La richiesta viene da una rete non consentita. |
 | `403 forbidden` | Il ruolo non lo permette. |
 | `429 too_many_attempts` | Troppe password errate; attendere `wait_s` secondi. |
+| `403 password_again` | Questa modifica richiede di nuovo la password. |
+| `403 wrong_password` | La password reinserita è errata. |
 | `invalid` | Un'impostazione è errata; `problems` indica ogni campo. |
 | `422 would_lock_out` | Il nuovo elenco di reti consentite vi escluderebbe. |
 | `409 not_newer` | L'immagine non è più recente di quella in esecuzione. |

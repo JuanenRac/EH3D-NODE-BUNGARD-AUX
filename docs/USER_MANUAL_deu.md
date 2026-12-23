@@ -50,6 +50,8 @@ HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus 
 | System | Neustart, Werksreset, periodischer Neustart, Zeitzone und NTP, Einstellungen exportieren und importieren (der Export enthält Geheimnisse: privat halten). |
 | Help / About | Ein Hilfethema je Seite. |
 
+**Manche Änderungen verlangen das Passwort erneut.** Eine Änderung an `protect_output`, `protect_latch` oder `temp_sensor` oder das Einschalten von `allow_unsigned_upload` wird nicht allein aufgrund einer offenen Sitzung gespeichert: Der Knoten verlangt das Passwort der angemeldeten Person und prüft es selbst (`password_again` im Inhalt der Anfrage). Falsche Passwörter zählen für dieselbe Grenze wie bei der Anmeldung, und das Passwort wird nie gespeichert oder protokolliert. Alle anderen Einstellungen werden wie bisher gespeichert.
+
 ## Schnittstellen
 
 `/api/status` antwortet immer. Sonst ist das Token als `Authorization: Bearer` nötig (manche nehmen auch `?token=`, das in Protokollen landen kann: Header bevorzugen). Einzelheiten in CONTRACT.md.
@@ -153,6 +155,8 @@ Ablehnungen der Web-Oberfläche:
 | `403 outside_network` | Die Anfrage kommt aus einem nicht erlaubten Netz. |
 | `403 forbidden` | Ihre Rolle darf das nicht. |
 | `429 too_many_attempts` | Zu viele falsche Passwörter; `wait_s` Sekunden warten. |
+| `403 password_again` | Diese Änderung verlangt das Passwort erneut. |
+| `403 wrong_password` | Das erneut eingegebene Passwort ist falsch. |
 | `invalid` | Eine Einstellung ist falsch; `problems` nennt jedes Feld. |
 | `422 would_lock_out` | Die neue Liste erlaubter Netze würde Sie aussperren. |
 | `409 not_newer` | Das Abbild ist nicht neuer als das laufende. |

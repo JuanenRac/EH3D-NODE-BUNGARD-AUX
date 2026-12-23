@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **CHANGE OF BEHAVIOUR: some settings of the panel ask for the password again (written and tested on a computer; nothing was seen on a board):** changing the protect output (`protect_output`, `protect_latch`) or the temperature sensor (`temp_sensor`), or switching on unsigned uploads (`allow_unsigned_upload`) is no longer saved on an open session alone. The node asks for the password of the person signed in and checks it itself, with the same limit on wrong passwords as the sign-in; the password is never stored or logged. A program that sends these changes to the panel's routes must add `password_again` to the body. Every other setting is saved as before.
+
 ## [0.1.6] - A rejected image cannot boot and slow requests are cut (not tried on a board)
 
 ### Security

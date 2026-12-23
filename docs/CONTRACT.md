@@ -125,3 +125,7 @@ The verdict is `fail` when any code of severity `fail` is raised, `warn` when th
 ## The simulator
 
 `core/head_sim.hpp` is a head on a computer: a table that is not flat under a laser, a spindle that speeds up and heats, a ring of LEDs and a camera, with faults that can be switched on (camera down, laser fault or weak, a laser that glitches every third reading, noisy pulses, a spindle that stalls, missing temperature reading, ring not found). `answer("GET /api/status")` and `answer("POST /api/measure?samples=5")` give the bodies the firmware would send. The numbers of the table, of the noise and of the heating are made up for the simulation. `tests/head_sim_cli.cpp` is a small program that reads request lines and prints the answers, for a program that wants to read a head that is not there.
+
+## The panel asks for the password again
+
+This is about the panel's own routes, not about the routes of the programs. A change of `protect_output`, `protect_latch` or `temp_sensor`, or switching on `allow_unsigned_upload`, sent to `PUT /api/v1/head` or `PUT /api/v1/config`, also needs the member `password_again` with the password of the person signed in; the node checks it (`core/password_again.hpp`). Without it the answer is `403 password_again`, with a wrong one `403 wrong_password`, and under the limit of the sign-in `429 too_many_attempts` with `wait_s`. Nothing of the request is saved in those three cases. The settings sent over the USB console are not affected.

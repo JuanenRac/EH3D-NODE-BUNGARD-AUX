@@ -50,6 +50,8 @@ HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique
 | System | Redémarrage, remise d'usine, redémarrage périodique, fuseau et NTP, export et import des réglages (l'export contient des secrets : à garder privé). |
 | Help / About | Une rubrique d'aide par page. |
 
+**Certaines modifications redemandent le mot de passe.** Modifier `protect_output`, `protect_latch` ou `temp_sensor`, ou l'activation de `allow_unsigned_upload` n'est pas enregistré sur la seule foi d'une session ouverte : le nœud demande le mot de passe de la personne connectée et le vérifie lui-même (`password_again` dans le corps de la requête). Les mots de passe erronés comptent dans la même limite que la connexion, et le mot de passe n'est jamais enregistré ni journalisé. Les autres réglages sont enregistrés comme avant.
+
 ## Interfaces
 
 `/api/status` répond toujours. Les autres demandent le jeton en `Authorization: Bearer` (certaines acceptent `?token=`, qui peut finir dans des journaux : préférer l'en-tête). Détails dans CONTRACT.md.
@@ -153,6 +155,8 @@ Refus du panneau web :
 | `403 outside_network` | La requête vient d'un réseau non autorisé. |
 | `403 forbidden` | Votre rôle ne le permet pas. |
 | `429 too_many_attempts` | Trop de mauvais mots de passe ; attendre `wait_s` secondes. |
+| `403 password_again` | Cette modification redemande le mot de passe. |
+| `403 wrong_password` | Le mot de passe ressaisi est erroné. |
 | `invalid` | Un réglage est faux ; `problems` nomme chaque champ. |
 | `422 would_lock_out` | La nouvelle liste de réseaux autorisés vous exclurait. |
 | `409 not_newer` | L'image n'est pas plus récente que celle en cours. |
