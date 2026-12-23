@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- A wiring and flashing guide in eight languages (`docs/WIRING_AND_FLASHING.md` and its translations): board, pins, power, inputs and outputs, the physical stop, how to flash the published files and how to check the result; what is not known is said so. Linked from the user manual.
 - A user manual in eight languages (`docs/USER_MANUAL.md` and its translations), written from the code: wiring as the code defines it, first setup, interfaces, settings, safety, errors, limits and what was never tried on real boards.
 
 ## [0.1.5] - Stricter camera logins and newer firmware only

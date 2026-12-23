@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · **Français** · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Guide de câblage et de flashage](WIRING_AND_FLASHING_fra.md)**
+
 Firmware pour un ESP32-S3 monté sur la tête d'une perceuse Bungard CCD : mesure la hauteur de la table avec un capteur de distance laser, montre le travail par une caméra (MJPEG, RTSP, ONVIF) avec anneau de LED, lit vitesse et température de la broche et ouvre une sortie de protection quand la broche ne doit pas tourner.
 
 État : règles testées sur ordinateur, firmware construit. **Jamais écrit ni exécuté sur une carte ; aucune mesure prise.**
@@ -48,7 +50,7 @@ HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique
 | System | Redémarrage, remise d'usine, redémarrage périodique, fuseau et NTP, export et import des réglages (l'export contient des secrets : à garder privé). |
 | Help / About | Une rubrique d'aide par page. |
 
-## L'écran n'offre pas d'API. Il appelle EH3D-SERVER (port 18200) pour la flotte, les travaux et les arrêts ; entre autres :
+## Interfaces
 
 `/api/status` répond toujours. Les autres demandent le jeton en `Authorization: Bearer` (certaines acceptent `?token=`, qui peut finir dans des journaux : préférer l'en-tête). Détails dans CONTRACT.md.
 
@@ -173,7 +175,7 @@ Refus du panneau web :
 - Le nœud ouvre seulement la ligne d'arrêt ; l'unité de commande arrête la machine.
 - Réseau d'atelier de confiance seulement.
 
-## Affichage, tactile, son, carte, entrée d'arrêt, réseau, liaison serveur, mise à jour et retour arrière : rien n'a tourné sur un module.
+## Pas essayé sur du matériel
 
 Caméra, laser, capteurs de température et de vitesse, anneau, sortie de protection, Ethernet, Wi-Fi, panneau et mise à jour : rien n'a tourné sur une carte. Le panneau a été exercé dans un navigateur contre un nœud factice.
 

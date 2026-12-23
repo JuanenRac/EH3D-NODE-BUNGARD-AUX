@@ -2,6 +2,8 @@
 
 **English** · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Wiring and flashing guide](WIRING_AND_FLASHING.md)**
+
 Firmware for an ESP32-S3 mounted on the head of a Bungard CCD drill: it measures the height of the table with a laser distance sensor, shows the work through a camera (MJPEG, RTSP, ONVIF) with a ring of LEDs, reads spindle speed and temperature and opens a protect output when the spindle must not run.
 
 Status: rules tested on a computer, firmware builds. **It has never been flashed or run on a board; no measure has ever been taken.**
@@ -48,7 +50,7 @@ HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (m
 | System | Restart, factory reset, periodic restart, time zone and NTP, export and import of settings (the export holds secrets: keep it private). |
 | Help / About | A help topic for each page. |
 
-## The screen offers no API. It calls EH3D-SERVER (port 18200) for the fleet, jobs and stops; among its requests:
+## Interfaces
 
 `/api/status` is always answered. The other requests need the token as `Authorization: Bearer` (some also take `?token=`, which may end up in logs: prefer the header). Details in CONTRACT.md.
 
@@ -173,7 +175,7 @@ Refusals of the web panel:
 - The node only opens the stop line; the control unit stops the machine.
 - Trusted workshop network only.
 
-## Display, touch, sound, card, stop input, network, server connection, update and rollback: nothing has run on a module.
+## Not tried on hardware
 
 Camera, laser, temperature sensors, speed sensor, LED ring, protect output, Ethernet, Wi-Fi, web panel and update: none has run on a board. The panel was exercised against a mock node in a browser.
 

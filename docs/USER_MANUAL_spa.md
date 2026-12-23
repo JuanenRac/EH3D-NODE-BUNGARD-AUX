@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · **Español** · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Guía de cableado y grabación](WIRING_AND_FLASHING_spa.md)**
+
 Firmware para un ESP32-S3 montado en el cabezal de una taladradora Bungard CCD: mide la altura de la mesa con un sensor de distancia láser, muestra el trabajo con una cámara (MJPEG, RTSP, ONVIF) y un anillo de LED, lee velocidad y temperatura del husillo y abre una salida de protección cuando el husillo no debe girar.
 
 Estado: reglas probadas en un ordenador, el firmware compila. **Nunca se ha grabado ni ejecutado en una placa; nunca se ha tomado una medida.**
@@ -48,7 +50,7 @@ HTTP en el puerto 80 y HTTPS en el 443 con un certificado que el propio nodo gen
 | System | Reinicio, borrado de fábrica, reinicio periódico, zona horaria y NTP, exportar e importar ajustes (la exportación contiene secretos: guárdela en privado). |
 | Help / About | Un tema de ayuda por cada página. |
 
-## La pantalla no ofrece API. Llama a EH3D-SERVER (puerto 18200) para la flota, los trabajos y las paradas; entre sus peticiones:
+## Interfaces
 
 `/api/status` siempre responde. El resto necesita el token como `Authorization: Bearer` (algunas admiten `?token=`, que puede quedar en registros: prefiera la cabecera). Detalles en CONTRACT.md.
 
@@ -173,7 +175,7 @@ Rechazos del panel web:
 - El nodo solo abre la línea de paro; quien detiene la máquina es la unidad de control.
 - Solo red de taller de confianza.
 
-## Pantalla, táctil, sonido, tarjeta, entrada de paro, red, conexión con el servidor, actualización y vuelta atrás: nada ha funcionado en un módulo.
+## Sin probar en hardware
 
 Cámara, láser, sensores de temperatura y velocidad, anillo de LED, salida de protección, Ethernet, Wi-Fi, panel web y actualización: nada ha funcionado en una placa. El panel se ejercitó en un navegador contra un nodo simulado.
 

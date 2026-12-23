@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · **Italiano** · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Guida al cablaggio e alla programmazione](WIRING_AND_FLASHING_ita.md)**
+
 Firmware per un ESP32-S3 montato sulla testa di un trapano Bungard CCD: misura l'altezza del piano con un sensore di distanza laser, mostra il lavoro con una telecamera (MJPEG, RTSP, ONVIF) e un anello di LED, legge velocità e temperatura del mandrino e apre un'uscita di protezione quando il mandrino non deve girare.
 
 Stato: regole provate al computer, il firmware si compila. **Mai scritto o eseguito su una scheda; nessuna misura mai fatta.**
@@ -48,7 +50,7 @@ HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo
 | System | Riavvio, ripristino di fabbrica, riavvio periodico, fuso orario e NTP, esportazione e importazione delle impostazioni (l'esportazione contiene segreti: tenerla privata). |
 | Help / About | Un argomento di aiuto per ogni pagina. |
 
-## Lo schermo non offre API. Chiama EH3D-SERVER (porta 18200) per flotta, lavori e arresti; tra le richieste:
+## Interfacce
 
 `/api/status` risponde sempre. Le altre richiedono il token come `Authorization: Bearer` (alcune accettano `?token=`, che può finire nei registri: preferire l'intestazione). Dettagli in CONTRACT.md.
 
@@ -173,7 +175,7 @@ Rifiuti del pannello web:
 - Il nodo apre solo la linea di arresto; ferma la macchina l'unità di controllo.
 - Solo rete di officina fidata.
 
-## Display, touch, audio, scheda, ingresso di arresto, rete, collegamento al server, aggiornamento e ritorno: nulla ha funzionato su un modulo.
+## Non provato su hardware
 
 Telecamera, laser, sensori di temperatura e velocità, anello, uscita di protezione, Ethernet, Wi-Fi, pannello e aggiornamento: nulla ha funzionato su una scheda. Il pannello è stato provato nel browser contro un nodo finto.
 

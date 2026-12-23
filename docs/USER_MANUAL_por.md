@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · **Português**
 
+**[Guia de cablagem e gravação](WIRING_AND_FLASHING_por.md)**
+
 Firmware para um ESP32-S3 montado na cabeça de um berbequim Bungard CCD: mede a altura da mesa com um sensor de distância a laser, mostra o trabalho por uma câmara (MJPEG, RTSP, ONVIF) com anel de LED, lê velocidade e temperatura da árvore e abre uma saída de proteção quando a árvore não deve rodar.
 
 Estado: regras testadas num computador, o firmware compila. **Nunca foi gravado nem executado numa placa; nunca se fez uma medição.**
@@ -48,7 +50,7 @@ HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo
 | System | Reinício, reposição de fábrica, reinício periódico, fuso horário e NTP, exportar e importar definições (a exportação contém segredos: guarde-a em privado). |
 | Help / About | Um tópico de ajuda por página. |
 
-## O ecrã não oferece API. Chama o EH3D-SERVER (porta 18200) para frota, trabalhos e paragens; entre os pedidos:
+## Interfaces
 
 `/api/status` responde sempre. Os outros exigem o token como `Authorization: Bearer` (alguns aceitam `?token=`, que pode ficar em registos: prefira o cabeçalho). Detalhes em CONTRACT.md.
 
@@ -173,7 +175,7 @@ Recusas do painel web:
 - O nó apenas abre a linha de paragem; quem para a máquina é a unidade de controlo.
 - Só rede de oficina de confiança.
 
-## Imagem, toque, som, cartão, entrada de paragem, rede, ligação ao servidor, atualização e recuo: nada correu num módulo.
+## Não experimentado em hardware
 
 Câmara, laser, sensores de temperatura e velocidade, anel, saída de proteção, Ethernet, Wi-Fi, painel e atualização: nada correu numa placa. O painel foi exercitado num navegador contra um nó fingido.
 

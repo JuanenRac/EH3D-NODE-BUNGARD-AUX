@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · **中文** · [Português](USER_MANUAL_por.md)
 
+**[接线与烧录指南](WIRING_AND_FLASHING_zho.md)**
+
 装在 Bungard CCD 钻机机头上的 ESP32-S3 固件：用激光测距传感器测量台面高度，通过摄像头（MJPEG、RTSP、ONVIF）和 LED 环显示工作情况，读取主轴转速和温度，并在主轴不应运转时断开保护输出。
 
 现状：规则已在电脑上测试，固件可编译。**从未写入或在电路板上运行；从未做过一次测量。**
@@ -48,7 +50,7 @@
 | System | 重启、恢复出厂、定时重启、时区与 NTP、导出和导入设置（导出文件含密钥类信息，请妥善保管）。 |
 | Help / About | 每个页面一个帮助主题。 |
 
-## 屏幕本身不提供 API。它调用 EH3D-SERVER（端口 18200）读取设备、任务和停机，请求包括：
+## 接口
 
 `/api/status` 始终应答。其他请求需以 `Authorization: Bearer` 提供令牌（部分也接受 `?token=`，可能进入日志，建议用请求头）。详见 CONTRACT.md。
 
@@ -173,7 +175,7 @@ PUT  /api/v1/config head account
 - 节点只断开停机线；由控制单元停机。
 - 仅限可信车间网络。
 
-## 显示、触摸、声音、存储卡、急停输入、网络、服务器连接、升级与回退：均未在模组上运行过。
+## 未在硬件上验证
 
 摄像头、激光、温度与转速传感器、灯环、保护输出、以太网、Wi-Fi、面板和升级：均未在电路板上运行过。面板仅在浏览器中对模拟节点操作过。
 

@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · **Deutsch** · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Anleitung zum Verdrahten und Flashen](WIRING_AND_FLASHING_deu.md)**
+
 Firmware für einen ESP32-S3 am Kopf einer Bungard-CCD-Bohrmaschine: misst die Tischhöhe mit einem Laser-Abstandssensor, zeigt die Arbeit über eine Kamera (MJPEG, RTSP, ONVIF) mit LED-Ring, liest Drehzahl und Temperatur der Spindel und öffnet einen Schutzausgang, wenn die Spindel nicht laufen darf.
 
 Stand: Regeln am Rechner getestet, Firmware baut. **Nie auf eine Platine geschrieben oder ausgeführt; noch keine Messung.**
@@ -48,7 +50,7 @@ HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus 
 | System | Neustart, Werksreset, periodischer Neustart, Zeitzone und NTP, Einstellungen exportieren und importieren (der Export enthält Geheimnisse: privat halten). |
 | Help / About | Ein Hilfethema je Seite. |
 
-## Der Bildschirm bietet keine API. Er ruft EH3D-SERVER (Port 18200) für Flotte, Aufträge und Stopps auf; unter anderem:
+## Schnittstellen
 
 `/api/status` antwortet immer. Sonst ist das Token als `Authorization: Bearer` nötig (manche nehmen auch `?token=`, das in Protokollen landen kann: Header bevorzugen). Einzelheiten in CONTRACT.md.
 
@@ -173,7 +175,7 @@ Ablehnungen der Web-Oberfläche:
 - Der Knoten öffnet nur die Stoppleitung; die Steuerung stoppt die Maschine.
 - Nur vertrauenswürdiges Werkstattnetz.
 
-## Anzeige, Touch, Ton, Karte, Stoppeingang, Netz, Serververbindung, Update und Rückfall: nichts lief auf einem Modul.
+## Nicht an Hardware erprobt
 
 Kamera, Laser, Temperatur- und Drehzahlsensor, LED-Ring, Schutzausgang, Ethernet, WLAN, Oberfläche und Update: nichts lief auf einer Platine. Die Oberfläche wurde im Browser gegen einen nachgebildeten Knoten geübt.
 
