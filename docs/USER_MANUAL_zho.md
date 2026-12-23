@@ -50,6 +50,8 @@
 | System | 重启、恢复出厂、定时重启、时区与 NTP、导出和导入设置（导出文件含密钥类信息，请妥善保管）。 |
 | Help / About | 每个页面一个帮助主题。 |
 
+**部分更改需要再次输入密码。** `protect_output`、`protect_latch` 或 `temp_sensor` 的更改，或开启 `allow_unsigned_upload`，不能仅凭已打开的会话保存：节点会要求当前登录者的密码，并由节点自己校验（请求正文中的 `password_again`）。错误密码与登录共用同一次数限制，密码从不保存或记录。其他设置仍照常保存。
+
 ## 接口
 
 `/api/status` 始终应答。其他请求需以 `Authorization: Bearer` 提供令牌（部分也接受 `?token=`，可能进入日志，建议用请求头）。详见 CONTRACT.md。
@@ -153,6 +155,8 @@ PUT  /api/v1/config head account
 | `403 outside_network` | 请求来自未允许的网络。 |
 | `403 forbidden` | 当前角色无权执行。 |
 | `429 too_many_attempts` | 错误密码过多；请等待 `wait_s` 秒。 |
+| `403 password_again` | 保存此更改需要再次输入密码。 |
+| `403 wrong_password` | 再次输入的密码错误。 |
 | `invalid` | 某项设置有误；`problems` 列出各字段。 |
 | `422 would_lock_out` | 新的允许网络列表会把你自己挡在外面。 |
 | `409 not_newer` | 镜像版本不比当前运行的新。 |

@@ -62,6 +62,7 @@ inline void head_read(const json::Value& head, bungard_aux::Settings& h, Problem
   for (std::size_t i = 0; i < head.names.size(); ++i) {
     const std::string& key = head.names[i];
     const json::Value& value = head.items[i];
+    if (key == "password_again") continue;   // not a setting: the password some changes ask for (core/password_again.hpp)
     if (key.size() > 6 && key.compare(key.size() - 6, 6, "_clear") == 0) continue;   // read with its secret below
     if (key.size() > 4 && key.compare(key.size() - 4, 4, "_set") == 0) continue;     // what the panel was told, not a setting
     std::string v;
