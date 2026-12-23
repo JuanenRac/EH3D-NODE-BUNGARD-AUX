@@ -31,8 +31,27 @@ void what_asks_for_the_password() {
   CHECK(password_again::needed(base, s));
   CHECK(!password_again::needed(s, s));
   CHECK(!password_again::needed(s, base));   // switching it off asks nothing
-  s = base; s.node_name = "other"; s.head.rpm_max += 1; s.head.camera_enabled = !s.head.camera_enabled;
+  s = base; s.node_name = "other"; s.head.camera_enabled = !s.head.camera_enabled; s.head.temp_warn_c += 1; s.head.temp_hysteresis_c += 1; s.head.rpm_hysteresis += 1;
+  s.head.light_level += 1; s.head.laser_samples += 1;
   CHECK(!password_again::needed(base, s));   // every other setting is saved as before
+}
+
+// Whatever can undo a protection asks too: what the protect output reads of the spindle, and what keeps strangers from the routes that take a token or a password.
+void what_could_undo_a_protection() {
+  Settings base = eh3d::config::default_settings("aabbcc");
+  Settings s = base;
+#define ASKS(change) do { s = base; change; if (!password_again::needed(base, s)) { std::printf("FAIL %s:%d does not ask: %s\n", __FILE__, __LINE__, #change); ++failures; } } while (0)
+  ASKS(s.head.temp_critical_c += 1); ASKS(s.head.temp_stale_ms = 0); ASKS(s.head.temp_rom = "28FF0102030405A6");
+  ASKS(s.head.ntc_series_ohm += 1); ASKS(s.head.ntc_r25_ohm += 1); ASKS(s.head.ntc_beta += 1);
+  ASKS(s.head.rpm_enabled = !s.head.rpm_enabled); ASKS(s.head.rpm_max += 1); ASKS(s.head.rpm_pulses_per_rev += 1); ASKS(s.head.rpm_stale_ms += 1);
+  ASKS(s.head.rpm_input = bungard_aux::RpmInput::Analog); ASKS(s.head.rpm_edge = bungard_aux::RpmEdge::Falling); ASKS(s.head.rpm_auto_threshold = !s.head.rpm_auto_threshold);
+  ASKS(s.head.rpm_threshold_hi_mv += 1); ASKS(s.head.rpm_threshold_lo_mv += 1);
+  ASKS(s.head.stream_brake_tries = 0); ASKS(s.head.stream_brake_first_wait_s += 1); ASKS(s.head.stream_brake_max_wait_s += 1);
+  ASKS(s.head.stream_allow_plain = true); ASKS(s.head.laser_calibration_enabled = true);
+#undef ASKS
+  base.head.stream_allow_plain = base.head.laser_calibration_enabled = true;
+  s = base; s.head.stream_allow_plain = s.head.laser_calibration_enabled = false;
+  CHECK(!password_again::needed(base, s));   // switching them off only makes the node safer
 
   // through the documents the panel sends: the head on its own and the whole configuration
   Settings out = base;
@@ -44,6 +63,15 @@ void what_asks_for_the_password() {
   CHECK(eh3d::config::to_json(out, true).find("secret-password") == std::string::npos);
   CHECK(eh3d::config::load(eh3d::config::to_json(base, true), base, out, problems) && !password_again::needed(base, out));
   CHECK(eh3d::config::load(R"({"head":{"temp_sensor":"ntc"}})", base, out, problems) && password_again::needed(base, out));
+}
+
+// Creating a user, changing a password and making somebody an administrator ask too: without that, an open session makes itself a password that answers every other question.
+void what_of_the_users_asks() {
+  CHECK(password_again::needed_for_user("", "a-new-password"));
+  CHECK(password_again::needed_for_user("admin", ""));
+  CHECK(password_again::needed_for_user("viewer", "a-new-password"));
+  CHECK(!password_again::needed_for_user("viewer", ""));   // taking a right away
+  CHECK(!password_again::needed_for_user("", ""));
 }
 
 // The limit is the one of the sign-in: the wrong passwords typed at either place add up.
@@ -78,6 +106,8 @@ void the_node_as_a_whole_per_minute() {
 
 int main() {
   what_asks_for_the_password();
+  what_could_undo_a_protection();
+  what_of_the_users_asks();
   the_limit_of_the_sign_in();
   the_node_as_a_whole_per_minute();
   if (failures != 0) return 1;

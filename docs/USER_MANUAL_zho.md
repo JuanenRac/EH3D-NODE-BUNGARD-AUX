@@ -50,7 +50,7 @@
 | System | 重启、恢复出厂、定时重启、时区与 NTP、导出和导入设置（导出文件含密钥类信息，请妥善保管）。 |
 | Help / About | 每个页面一个帮助主题。 |
 
-**部分更改需要再次输入密码。** `protect_output`、`protect_latch` 或 `temp_sensor` 的更改，或开启 `allow_unsigned_upload`，不能仅凭已打开的会话保存：节点会要求当前登录者的密码，并由节点自己校验（请求正文中的 `password_again`）。错误密码与登录共用同一次数限制，密码从不保存或记录。其他设置仍照常保存。
+**部分操作需要再次输入密码。** 仅凭已打开的会话不能：创建用户、修改任何密码（包括自己的）、将某人设为管理员、恢复节点出厂设置，也不能进行以下更改：`protect_output`、`protect_latch`、`temp_sensor`、`temp_rom`、`temp_critical_c`、`temp_stale_ms`、`ntc_*`、`rpm_enabled`、`rpm_max`、`rpm_pulses_per_rev`、`rpm_stale_ms`、`rpm_input`、`rpm_edge`、`rpm_auto_threshold`、`rpm_threshold_*`、`stream_brake_*` 的更改，或开启 `stream_allow_plain`、`laser_calibration_enabled`、`allow_unsigned_upload`。节点会要求当前登录者的密码，并由节点自己校验（请求正文中的 `password_again`；修改自己的密码时为 `current`）。错误密码与登录共用同一次数限制，密码从不保存或记录。其他设置、收回权限和删除用户仍照常进行。
 
 ## 接口
 
@@ -155,7 +155,7 @@ PUT  /api/v1/config head account
 | `403 outside_network` | 请求来自未允许的网络。 |
 | `403 forbidden` | 当前角色无权执行。 |
 | `429 too_many_attempts` | 错误密码过多；请等待 `wait_s` 秒。 |
-| `403 password_again` | 保存此更改需要再次输入密码。 |
+| `403 password_again` | 此操作需要再次输入密码。 |
 | `403 wrong_password` | 再次输入的密码错误。 |
 | `invalid` | 某项设置有误；`problems` 列出各字段。 |
 | `422 would_lock_out` | 新的允许网络列表会把你自己挡在外面。 |
