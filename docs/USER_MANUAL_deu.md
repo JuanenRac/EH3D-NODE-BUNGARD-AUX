@@ -134,6 +134,7 @@ Codes der Selbstprüfung (in `selfcheck_codes`; das Urteil ist `ok`, `warn` oder
 | `AUX-S01` | warn | LED-Ring nicht gefunden. |
 | `AUX-S02` | warn | Kein Token. |
 | `AUX-S03` | info | RTSP/ONVIF an ohne Passwort. |
+| `AUX-U01` | warn | Unsignierte Uploads werden angenommen (Werkbank-Einstellung). |
 
 Antworten der Anfragen:
 

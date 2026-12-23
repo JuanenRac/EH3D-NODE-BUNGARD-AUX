@@ -134,6 +134,7 @@ Códigos de autoverificação (em `selfcheck_codes`; o veredicto é `ok`, `warn`
 | `AUX-S01` | warn | Anel de LED não encontrado. |
 | `AUX-S02` | warn | Sem token. |
 | `AUX-S03` | info | RTSP/ONVIF ligados sem palavra-passe. |
+| `AUX-U01` | warn | Carregamentos sem assinatura aceites (definição de bancada). |
 
 Respostas dos pedidos:
 

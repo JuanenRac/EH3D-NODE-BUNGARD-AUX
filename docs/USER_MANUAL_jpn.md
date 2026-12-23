@@ -134,6 +134,7 @@ PUT  /api/v1/config head account
 | `AUX-S01` | warn | LED リングが見つからない。 |
 | `AUX-S02` | warn | トークンなし。 |
 | `AUX-S03` | info | パスワードなしで RTSP/ONVIF が有効。 |
+| `AUX-U01` | warn | 署名のないアップロードを受け付けます(作業台向けの設定)。 |
 
 リクエストの応答:
 

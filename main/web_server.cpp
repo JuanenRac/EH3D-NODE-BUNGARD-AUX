@@ -38,8 +38,10 @@ extern "C" {
 }
 #include "core/admin_sources.hpp"
 #include "core/auth.hpp"
+#include "core/body_read.hpp"
 #include "core/board_s3.hpp"
 #include "core/netplan.hpp"
+#include "core/ota_slot.hpp"
 #include "core/release_sig.hpp"
 #include "core/upload_sig.hpp"
 #include "core/json.hpp"
@@ -53,6 +55,7 @@ extern "C" {
 #include "clock_sync.hpp"
 #include "network.hpp"
 #include "node_store.hpp"
+#include "slot_flash.hpp"
 #include "tls_cert.hpp"
 
 extern const std::uint8_t index_html_gz_start[] asm("_binary_index_html_gz_start");
@@ -63,6 +66,45 @@ extern const std::uint8_t style_css_gz_start[] asm("_binary_style_css_gz_start")
 extern const std::uint8_t style_css_gz_end[] asm("_binary_style_css_gz_end");
 
 namespace eh3d::web {
+// The bytes of the body of the request in hand that have been taken (each server answers from a task of its own).
+namespace {
+thread_local std::size_t t_body_read = 0;
+
+std::uint32_t body_clock_ms() { return static_cast<std::uint32_t>(esp_timer_get_time() / 1000); }
+
+// One wait of the socket for the next bytes of the body, as core/body_read.hpp asks for them.
+int receive_body(httpd_req_t* r, char* to, std::size_t want) {
+  const int n = httpd_req_recv(r, to, want);
+  if (n == HTTPD_SOCK_ERR_TIMEOUT) return 0;
+  if (n <= 0) return -1;
+  t_body_read += static_cast<std::size_t>(n);
+  return n;
+}
+
+// A request given up: its connection is not read any more, so the server does not wait for the rest of the body before it closes it.
+void abandon_body(httpd_req_t* r) {
+  shutdown(httpd_req_to_sockfd(r), SHUT_RD);
+  t_body_read = r->content_len;
+}
+}  // namespace
+
+// What a handler left of a body would be read and dropped by the server for as long as the client cares to send it, with no login asked: it is done here, with the same limits.
+void finish_body(httpd_req_t* r) {
+  if (t_body_read >= r->content_len) return;
+  char sink[256];
+  const auto recv = [r, &sink](std::size_t, std::size_t want) { return receive_body(r, sink, want < sizeof sink ? want : sizeof sink); };
+  if (bodyread::read(r->content_len - t_body_read, recv, body_clock_ms) != bodyread::Result::kDone) abandon_body(r);
+}
+
+void begin_body() { t_body_read = 0; }
+
+bool take_body(httpd_req_t* r, char* to, std::size_t total) {
+  const auto recv = [r, to](std::size_t at, std::size_t want) { return receive_body(r, to + at, want); };
+  if (bodyread::read(total, recv, body_clock_ms) == bodyread::Result::kDone) return true;
+  abandon_body(r);
+  return false;
+}
+
 namespace {
 using api::status_json;
 using api::version_text;
@@ -200,17 +242,8 @@ bool read_body(httpd_req_t* r, std::string& body, std::size_t limit = kMaxBody) 
   body.clear();
   if (r->content_len > limit) return false;
   body.resize(r->content_len);
-  std::size_t got = 0;
-  std::int64_t last_data_us = esp_timer_get_time();
-  while (got < r->content_len) {
-    const int n = httpd_req_recv(r, body.data() + got, r->content_len - got);
-    // A client that announces a body and sends nothing used to keep the only thread of the server here for ever: after fifteen seconds without a byte the request is given up.
-    if (n == HTTPD_SOCK_ERR_TIMEOUT) { if (esp_timer_get_time() - last_data_us > 15000000) return false; continue; }
-    if (n <= 0) return false;
-    last_data_us = esp_timer_get_time();
-    got += static_cast<std::size_t>(n);
-  }
-  return true;
+  // A client that sends nothing, or a byte now and then, is given up (core/body_read.hpp): the server has one task for everybody, the stop button of the panel too.
+  return take_body(r, body.data(), body.size());
 }
 
 // The body as a JSON object, or an error already sent.
@@ -661,11 +694,15 @@ esp_err_t post_reboot(httpd_req_t* r) {
 esp_err_t post_ota_switch(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, true)) return ESP_OK;
+  // A slot that is being written is not one to start (the panel is served by two servers, each with its own task).
+  if (!github_update::begin_manual_write()) return send_error(r, 409, "ota_busy");
+  struct Release { ~Release() { github_update::end_manual_write(); } } release;
   const esp_partition_t* other = esp_ota_get_next_update_partition(nullptr);
   esp_app_desc_t description{};
   if (other == nullptr || esp_ota_get_partition_description(other, &description) != ESP_OK) return send_error(r, 409, "slot_empty");
   if (std::strcmp(description.project_name, esp_app_get_description()->project_name) != 0) return send_error(r, 422, "wrong_firmware");
   if (const char* refused = upload_sig::judge_version(store::settings().head.allow_unsigned_upload, description.version, esp_app_get_description()->version); *refused != '\0') return send_error(r, 409, refused);   // older or the same: only on the bench
+  if (!nodeguard::image_board_ok(other, other->size)) return send_error(r, 422, "wrong_firmware");   // the image is for the other board of this project
   if (esp_ota_set_boot_partition(other) != ESP_OK) return send_error(r, 500, "ota_boot");
   ESP_LOGW(kTag, "boot slot changed to %s (firmware %s) by \"%s\"; restarting", other->label, description.version, who.user.c_str());
   json::Writer w;
@@ -726,13 +763,7 @@ esp_err_t post_ota_signature(httpd_req_t* r) {
   const std::size_t total = r->content_len;
   if (total == 0 || total > release_sig::kMaxSignatureText) return send_error(r, 413, "bad_signature_file");
   std::string text(total, '\0');
-  std::size_t got = 0;
-  while (got < total) {
-    const int n = httpd_req_recv(r, text.data() + got, total - got);
-    if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
-    if (n <= 0) return send_error(r, 400, "upload_interrupted");
-    got += static_cast<std::size_t>(n);
-  }
+  if (!take_body(r, text.data(), total)) return send_error(r, 400, "upload_interrupted");
   release_sig::Signature parsed;
   if (!release_sig::parse(text, parsed)) return send_error(r, 422, "bad_signature_file");
   { std::lock_guard<std::mutex> guard(g_upload_signature_lock); g_upload_signature.put(text, now_ms()); }
@@ -756,6 +787,8 @@ esp_err_t post_ota(httpd_req_t* r) {
   if (target == nullptr) return send_error(r, 500, "no_partition");
   esp_ota_handle_t handle = 0;
   if (esp_ota_begin(target, total, &handle) != ESP_OK) return send_error(r, 500, "ota_begin");
+  SlotFlash flash{handle, target};
+  ota::SlotImage<SlotFlash> image(flash);   // the slot cannot be started until the image is accepted (core/ota_slot.hpp)
   mbedtls_sha256_context sha;
   mbedtls_sha256_init(&sha);
   mbedtls_sha256_starts(&sha, 0);
@@ -768,15 +801,15 @@ esp_err_t post_ota(httpd_req_t* r) {
   bool first = true;
   std::int64_t last_chunk_us = esp_timer_get_time();
   while (got < total) {
-    const int n = httpd_req_recv(r, reinterpret_cast<char*>(chunk), sizeof chunk < total - got ? sizeof chunk : total - got);
-    if (n == HTTPD_SOCK_ERR_TIMEOUT) { if (esp_timer_get_time() - last_chunk_us > 15000000) { esp_ota_abort(handle); mbedtls_sha256_free(&sha); return send_error(r, 408, "upload_stalled"); } continue; }
+    const int n = receive_body(r, reinterpret_cast<char*>(chunk), sizeof chunk < total - got ? sizeof chunk : total - got);
+    if (n == 0) { if (esp_timer_get_time() - last_chunk_us > 15000000) { esp_ota_abort(handle); mbedtls_sha256_free(&sha); abandon_body(r); return send_error(r, 408, "upload_stalled"); } continue; }
     last_chunk_us = esp_timer_get_time();
-    if (n <= 0) { esp_ota_abort(handle); mbedtls_sha256_free(&sha); return send_error(r, 400, "upload_interrupted"); }
+    if (n < 0) { esp_ota_abort(handle); mbedtls_sha256_free(&sha); return send_error(r, 400, "upload_interrupted"); }
     if (first) {
       first = false;
       if (chunk[0] != 0xE9) { esp_ota_abort(handle); mbedtls_sha256_free(&sha); return send_error(r, 422, "not_firmware"); }   // the magic byte of an ESP32 image
     }
-    if (esp_ota_write(handle, chunk, static_cast<std::size_t>(n)) != ESP_OK) { esp_ota_abort(handle); mbedtls_sha256_free(&sha); return send_error(r, 500, "ota_write"); }
+    if (!image.write(chunk, static_cast<std::size_t>(n))) { esp_ota_abort(handle); mbedtls_sha256_free(&sha); return send_error(r, 500, "ota_write"); }
     mbedtls_sha256_update(&sha, chunk, static_cast<std::size_t>(n));
     mbedtls_sha512_update(&sha512, chunk, static_cast<std::size_t>(n));
     got += static_cast<std::size_t>(n);
@@ -793,12 +826,14 @@ esp_err_t post_ota(httpd_req_t* r) {
     return send_error(r, 422, refused);
   }
   if (signature.empty()) ESP_LOGW(kTag, "an image without a signature is installed: the bench setting allow_unsigned_upload is on");
+  if (!image.commit()) { esp_ota_abort(handle); return send_error(r, 500, "ota_write"); }
   if (esp_ota_end(handle) != ESP_OK) return send_error(r, 422, "image_invalid");
   esp_app_desc_t description{};
   if (esp_ota_get_partition_description(target, &description) != ESP_OK || std::strcmp(description.project_name, esp_app_get_description()->project_name) != 0) return send_error(r, 422, "wrong_firmware");
   if (!nodeguard::image_board_ok(target, total)) return send_error(r, 422, "wrong_firmware");   // the image is for the other board of this project
   if (const char* refused = upload_sig::judge_version(store::settings().head.allow_unsigned_upload, description.version, esp_app_get_description()->version); *refused != '\0') return send_error(r, 409, refused);   // older or the same: only on the bench
   if (esp_ota_set_boot_partition(target) != ESP_OK) return send_error(r, 500, "ota_boot");
+  image.keep();
   ESP_LOGW(kTag, "firmware %s (%u bytes) installed in %s by \"%s\"; restarting", description.version, static_cast<unsigned>(total), target->label, who.user.c_str());
   json::Writer w;
   w.begin_object().field("ok", true).field("restart_required", true).field("version", description.version).field("bytes", static_cast<long long>(total)).field("sha256", auth::to_hex(digest, sizeof digest)).end_object();
@@ -979,7 +1014,7 @@ void register_handlers(httpd_handle_t server, bool redirect_only) {
       httpd_uri_t any{};
       any.uri = "/*";
       any.method = method;
-      any.handler = redirect_handler;
+      any.handler = bounded<redirect_handler>;
       httpd_register_uri_handler(server, &any);
     }
     return;
@@ -988,14 +1023,14 @@ void register_handlers(httpd_handle_t server, bool redirect_only) {
     httpd_uri_t api{};
     api.uri = "/api/*";
     api.method = method;
-    api.handler = api_handler;
+    api.handler = bounded<api_handler>;
     httpd_register_uri_handler(server, &api);
   }
   for (const char* path : {"/", "/app.js", "/style.css"}) {
     httpd_uri_t page{};
     page.uri = path;
     page.method = HTTP_GET;
-    page.handler = page_handler;
+    page.handler = bounded<page_handler>;
     httpd_register_uri_handler(server, &page);
   }
 }

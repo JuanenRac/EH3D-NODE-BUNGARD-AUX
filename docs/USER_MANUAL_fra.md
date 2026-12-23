@@ -134,6 +134,7 @@ Codes d'auto-contrôle (dans `selfcheck_codes` ; le verdict est `ok`, `warn` ou 
 | `AUX-S01` | warn | Anneau de LED introuvable. |
 | `AUX-S02` | warn | Pas de jeton. |
 | `AUX-S03` | info | RTSP/ONVIF actifs sans mot de passe. |
+| `AUX-U01` | warn | Envois non signés acceptés (réglage d'atelier). |
 
 Réponses des requêtes :
 

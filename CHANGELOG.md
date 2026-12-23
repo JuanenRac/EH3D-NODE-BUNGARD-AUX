@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **A refused firmware image can no longer be started (written and tested on a computer; the firmware of this change is NOT compiled and nothing was seen on a module):** an image refused for its signature stayed in the other slot and the change of slot booted it. The first bytes of a received image are now written only after it is accepted (upload and update from GitHub), an image refused after that is erased, and the change of slot waits for a write to end and checks the board of the image.
+
+- **A slow request body no longer keeps the panel (written and tested on a computer; the firmware of this change is NOT compiled and nothing was seen on a module):** a client that sent a byte now and then, without signing in, held the only task of the server, so the panel did not answer. A body (JSON, a signature, and what a refused request leaves unread) now has 10 seconds in all, and the wait for the signature of an upload has a limit.
+
+- **The bench switch that accepts unsigned images is said by the self-check (`AUX-U01`, warn) (written and tested on a computer; the firmware of this change is NOT compiled and nothing was seen on a module).**
+
 ### Added
 
 - A wiring and flashing guide in eight languages (`docs/WIRING_AND_FLASHING.md` and its translations): board, pins, power, inputs and outputs, the physical stop, how to flash the published files and how to check the result; what is not known is said so. Linked from the user manual.

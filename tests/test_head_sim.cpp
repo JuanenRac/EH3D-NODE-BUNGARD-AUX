@@ -309,6 +309,15 @@ int main() {
     HeadSim sim(cfg);
     sim.advance(1000);
     CHECK(has_code(sim, "AUX-P01") && has_code(sim, "AUX-L05") && overall_of(sim) == "warn");
+    CHECK(!has_code(sim, "AUX-U01"));
+    {
+        // the bench switch that lets an unsigned or older image in is always said
+        auto bench = cfg;
+        bench.allow_unsigned_upload = true;
+        HeadSim open_to_images(bench);
+        open_to_images.advance(1000);
+        CHECK(has_code(open_to_images, "AUX-U01") && overall_of(open_to_images) == "warn");
+    }
     cfg.selfcheck_laser_age_max_s = 10;
     cfg.selfcheck_grace_s = 0;
     HeadSim quick(cfg);
