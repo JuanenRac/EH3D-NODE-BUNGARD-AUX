@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **CHANGE OF BEHAVIOUR: the panel asks the password again to export the settings, change the access token, delete a user and change the network settings (written and tested on a computer; the firmware of this change is not tried on a board):** the node checks it itself, with the same limit on wrong passwords as the sign-in. The export holds the secrets and is now `POST /api/v1/config/export` with `password_again` in the body (the `GET` is gone); `DELETE /api/v1/users/{name}` needs `password_again` too. Network settings: `uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`; access token: `token`, `stream_user`, `stream_password`. The name of the node, the language and the clock are saved as before. The self-test tool sends the password to read the export.
+
 ## [0.1.7] - The panel asks the password again for protection and user changes (not tried on a board)
 
 ### Security

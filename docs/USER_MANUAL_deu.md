@@ -50,7 +50,7 @@ HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus 
 | System | Neustart, Werksreset, periodischer Neustart, Zeitzone und NTP, Einstellungen exportieren und importieren (der Export enthält Geheimnisse: privat halten). |
 | Help / About | Ein Hilfethema je Seite. |
 
-**Manches verlangt das Passwort erneut.** Eine offene Sitzung allein genügt nicht, um: einen Benutzer anzulegen, irgendein Passwort zu ändern (auch das eigene), jemanden zum Administrator zu machen, den Knoten auf Werkseinstellungen zurückzusetzen oder Folgendes zu ändern: `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*` oder das Einschalten von `stream_allow_plain`, `laser_calibration_enabled` oder `allow_unsigned_upload`. Der Knoten verlangt das Passwort der angemeldeten Person und prüft es selbst (`password_again` im Inhalt der Anfrage; `current` beim Ändern des eigenen Passworts). Falsche Passwörter zählen für dieselbe Grenze wie bei der Anmeldung, und das Passwort wird nie gespeichert oder protokolliert. Alle anderen Einstellungen werden wie bisher gespeichert, ebenso das Entziehen eines Rechts oder das Löschen eines Benutzers.
+**Manches verlangt das Passwort erneut.** Eine offene Sitzung allein genügt nicht, um: einen Benutzer anzulegen, irgendein Passwort zu ändern (auch das eigene), jemanden zum Administrator zu machen, den Knoten auf Werkseinstellungen zurückzusetzen oder Folgendes zu ändern: `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*` oder das Einschalten von `stream_allow_plain`, `laser_calibration_enabled` oder `allow_unsigned_upload`. Der Knoten verlangt das Passwort der angemeldeten Person und prüft es selbst (`password_again` im Inhalt der Anfrage; `current` beim Ändern des eigenen Passworts). Falsche Passwörter zählen für dieselbe Grenze wie bei der Anmeldung, und das Passwort wird nie gespeichert oder protokolliert. Es wird auch verlangt, um die Einstellungen zu exportieren (die Datei enthält die Geheimnisse; `POST /api/v1/config/export`), einen Benutzer zu löschen, das Zugriffstoken (`token`, `stream_user`, `stream_password`) oder eine Netzwerkeinstellung (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`) zu ändern. Alle anderen Einstellungen werden wie bisher gespeichert, ebenso das Entziehen eines Rechts.
 
 ## Schnittstellen
 
@@ -70,8 +70,8 @@ HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus 
 API der Oberfläche (angemeldeter Benutzer):
 
 ```text
-GET  /api/v1/session status wifi/scan config config/export head head/status users log ota/progress ota/copy ota/check
-POST /api/v1/setup login logout users reboot factory-reset time head/measure head/laser/calibrate head/protect/ack ota ota/signature ota/switch ota/copy ota/install ota/check
+GET  /api/v1/session status wifi/scan config head head/status users log ota/progress ota/copy ota/check
+POST /api/v1/setup login logout users config/export reboot factory-reset time head/measure head/laser/calibrate head/protect/ack ota ota/signature ota/switch ota/copy ota/install ota/check
 PUT  /api/v1/config head account
 ```
 

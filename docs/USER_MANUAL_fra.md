@@ -50,7 +50,7 @@ HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique
 | System | Redémarrage, remise d'usine, redémarrage périodique, fuseau et NTP, export et import des réglages (l'export contient des secrets : à garder privé). |
 | Help / About | Une rubrique d'aide par page. |
 
-**Certaines actions redemandent le mot de passe.** Une session ouverte ne suffit pas pour : créer un utilisateur, changer un mot de passe (le sien aussi), nommer un administrateur, réinitialiser le nœud aux réglages d'usine ou modifier `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, ou l'activation de `stream_allow_plain`, `laser_calibration_enabled` ou `allow_unsigned_upload`. Le nœud demande le mot de passe de la personne connectée et le vérifie lui-même (`password_again` dans le corps de la requête ; `current` pour changer son propre mot de passe). Les mots de passe erronés comptent dans la même limite que la connexion, et le mot de passe n'est jamais enregistré ni journalisé. Les autres réglages sont enregistrés comme avant, de même que le retrait d'un droit ou la suppression d'un utilisateur.
+**Certaines actions redemandent le mot de passe.** Une session ouverte ne suffit pas pour : créer un utilisateur, changer un mot de passe (le sien aussi), nommer un administrateur, réinitialiser le nœud aux réglages d'usine ou modifier `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, ou l'activation de `stream_allow_plain`, `laser_calibration_enabled` ou `allow_unsigned_upload`. Le nœud demande le mot de passe de la personne connectée et le vérifie lui-même (`password_again` dans le corps de la requête ; `current` pour changer son propre mot de passe). Les mots de passe erronés comptent dans la même limite que la connexion, et le mot de passe n'est jamais enregistré ni journalisé. Il est aussi demandé pour exporter les réglages (le fichier contient les secrets ; `POST /api/v1/config/export`), supprimer un utilisateur, changer le jeton d'accès (`token`, `stream_user`, `stream_password`) et changer un réglage réseau (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). Les autres réglages sont enregistrés comme avant, de même que le retrait d'un droit.
 
 ## Interfaces
 
@@ -70,8 +70,8 @@ HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique
 API du panneau (utilisateur connecté) :
 
 ```text
-GET  /api/v1/session status wifi/scan config config/export head head/status users log ota/progress ota/copy ota/check
-POST /api/v1/setup login logout users reboot factory-reset time head/measure head/laser/calibrate head/protect/ack ota ota/signature ota/switch ota/copy ota/install ota/check
+GET  /api/v1/session status wifi/scan config head head/status users log ota/progress ota/copy ota/check
+POST /api/v1/setup login logout users config/export reboot factory-reset time head/measure head/laser/calibrate head/protect/ack ota ota/signature ota/switch ota/copy ota/install ota/check
 PUT  /api/v1/config head account
 ```
 

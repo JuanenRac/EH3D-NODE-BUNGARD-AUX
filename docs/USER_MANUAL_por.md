@@ -50,7 +50,7 @@ HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo
 | System | Reinício, reposição de fábrica, reinício periódico, fuso horário e NTP, exportar e importar definições (a exportação contém segredos: guarde-a em privado). |
 | Help / About | Um tópico de ajuda por página. |
 
-**Algumas ações pedem novamente a palavra-passe.** A sessão aberta não basta para: criar um utilizador, alterar qualquer palavra-passe (a própria também), tornar alguém administrador, repor o nó de fábrica ou alterar `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, ou ativar `stream_allow_plain`, `laser_calibration_enabled` ou `allow_unsigned_upload`. O nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido; `current` ao alterar a própria palavra-passe). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. As restantes definições são guardadas como antes, tal como retirar um direito ou eliminar um utilizador.
+**Algumas ações pedem novamente a palavra-passe.** A sessão aberta não basta para: criar um utilizador, alterar qualquer palavra-passe (a própria também), tornar alguém administrador, repor o nó de fábrica ou alterar `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, ou ativar `stream_allow_plain`, `laser_calibration_enabled` ou `allow_unsigned_upload`. O nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido; `current` ao alterar a própria palavra-passe). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. Também é pedida para exportar as definições (o ficheiro contém os segredos; `POST /api/v1/config/export`), eliminar um utilizador, alterar o token de acesso (`token`, `stream_user`, `stream_password`) e alterar uma definição de rede (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). As restantes definições são guardadas como antes, tal como retirar um direito.
 
 ## Interfaces
 
@@ -70,8 +70,8 @@ HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo
 API do painel (utilizador autenticado):
 
 ```text
-GET  /api/v1/session status wifi/scan config config/export head head/status users log ota/progress ota/copy ota/check
-POST /api/v1/setup login logout users reboot factory-reset time head/measure head/laser/calibrate head/protect/ack ota ota/signature ota/switch ota/copy ota/install ota/check
+GET  /api/v1/session status wifi/scan config head head/status users log ota/progress ota/copy ota/check
+POST /api/v1/setup login logout users config/export reboot factory-reset time head/measure head/laser/calibrate head/protect/ack ota ota/signature ota/switch ota/copy ota/install ota/check
 PUT  /api/v1/config head account
 ```
 

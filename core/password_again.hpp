@@ -6,7 +6,7 @@
 // EH3D-NODE-BUNGARD-AUX - what done in the panel asks for the password again, and the limit on wrong passwords that this question shares with the sign-in.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 //
-// An open session is not enough to change what protects the machine, to create a user, to set a password, to make an administrator or to reset the node: the node asks for the password of the person signed in and checks it itself.
+// An open session is not enough to change what protects the machine, the network or the access token, to export the settings with their secrets, to create or delete a user, to set a password, to make an administrator or to reset the node: the node asks for the password of the person signed in and checks it itself.
 // Wrong passwords are counted in the same places as those of the sign-in, so guessing here is slowed down exactly as guessing there. Every other setting is saved as before.
 // The password is only compared: it is never stored and never written to the log. Nothing here touches hardware, so all of it is tested on a computer.
 #pragma once
@@ -21,6 +21,20 @@ namespace eh3d::password_again {
 // The member of the request's body that carries the password.
 constexpr const char* kField = "password_again";
 
+// The network settings: the way in and its address, the Wi-Fi networks and the access point with their passwords, the names the node answers to, the mode of the panel and who may
+// use it. A change can take the node away from its owner or open it to others. The display name, the clock and the language are not network settings.
+inline bool network_changed(const config::NodeSettings& b, const config::NodeSettings& a) {
+  if (a.node_id != b.node_id || a.hostname != b.hostname || a.uplink != b.uplink || a.web != b.web || a.admin_sources != b.admin_sources) return true;
+  if (a.ip.dhcp != b.ip.dhcp || a.ip.address != b.ip.address || a.ip.netmask != b.ip.netmask || a.ip.gateway != b.ip.gateway || a.ip.dns1 != b.ip.dns1 || a.ip.dns2 != b.ip.dns2) return true;
+  const config::AccessPoint &p = a.ap, &q = b.ap;
+  if (p.enabled != q.enabled || p.ssid != q.ssid || p.security != q.security || p.password != q.password || p.channel != q.channel || p.hidden != q.hidden || p.max_clients != q.max_clients ||
+      p.tx_power_dbm != q.tx_power_dbm || p.bandwidth_mhz != q.bandwidth_mhz || p.country != q.country) return true;
+  if (a.sta.enabled != b.sta.enabled || a.sta.ssid != b.sta.ssid || a.sta.password != b.sta.password || a.sta.backup.size() != b.sta.backup.size()) return true;
+  for (std::size_t i = 0; i < a.sta.backup.size(); ++i)
+    if (a.sta.backup[i].ssid != b.sta.backup[i].ssid || a.sta.backup[i].password != b.sta.backup[i].password) return true;
+  return false;
+}
+
 // True when saving `after` over `before` needs the password. The values are compared: the panel sends whole sections, so a member that is merely present means nothing.
 //
 // What asks is whatever can undo a protection: the protect output, everything it reads of the temperature and the speed of the spindle, and what keeps strangers from the routes that
@@ -29,6 +43,9 @@ constexpr const char* kField = "password_again";
 inline bool needed(const config::Settings& before, const config::Settings& after) {
   const auto &b = before.head, &a = after.head;
   const auto on = [](bool was, bool is) { return is && !was; };
+  if (network_changed(before, after)) return true;
+  if (a.token != b.token || a.stream_user != b.stream_user || a.stream_password != b.stream_password) return true;   // who may command the head and see its camera
+  if (a.address != b.address || a.port != b.port || a.rtsp_port != b.rtsp_port || a.rtsp_enabled != b.rtsp_enabled || a.onvif_enabled != b.onvif_enabled) return true;
   if (a.protect_output != b.protect_output || a.protect_latch != b.protect_latch) return true;
   if (a.temp_sensor != b.temp_sensor || a.temp_rom != b.temp_rom || a.temp_critical_c != b.temp_critical_c || a.temp_stale_ms != b.temp_stale_ms || a.ntc_series_ohm != b.ntc_series_ohm ||
       a.ntc_r25_ohm != b.ntc_r25_ohm || a.ntc_beta != b.ntc_beta) return true;
