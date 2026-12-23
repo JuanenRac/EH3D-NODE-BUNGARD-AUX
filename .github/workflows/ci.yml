@@ -57,3 +57,22 @@ jobs:
           cmake -S tests -B build/sanitized -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -g"
           cmake --build build/sanitized
           ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=print_stacktrace=1 ctest --test-dir build/sanitized --output-on-failure
+
+  node-contract:
+    name: The server finds what it asks the node for
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          path: EH3D-NODE-BUNGARD-AUX
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Bring the other side and the check of the suite
+        run: |
+          git clone --quiet --depth 1 https://github.com/JuanenRac/EH3D-SERVER.git
+          git clone --quiet --depth 1 https://github.com/JuanenRac/EH3D-DOCS.git
+      - name: The routes, query words and fields that the server asks for are in the firmware of the head node
+        run: python3 -I EH3D-DOCS/tools/suite_contract.py --workspace . --only nodes
