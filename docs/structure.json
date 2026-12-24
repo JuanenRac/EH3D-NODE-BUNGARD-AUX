@@ -8,7 +8,7 @@
   ],
   "tagline": {
     "en": "Two levels: the folders, and the files that carry the logic.",
-    "es": "Dos niveles: las carpetas y los ficheros que llevan la lógica.",
+    "es": "Dos niveles: las carpetas y los archivos que llevan la lógica.",
     "de": "Zwei Ebenen: die Ordner und die Dateien, die die Logik tragen.",
     "fr": "Deux niveaux : les dossiers et les fichiers qui portent la logique.",
     "it": "Due livelli: le cartelle e i file che portano la logica.",
@@ -25,7 +25,7 @@
         {
           "desc": {
             "en": "the settings file and its safe defaults",
-            "es": "el fichero de ajustes y sus valores seguros",
+            "es": "el archivo de ajustes y sus valores seguros",
             "it": "il file delle impostazioni e i suoi valori sicuri",
             "de": "die Einstellungsdatei und ihre sicheren Standardwerte",
             "fr": "le fichier de réglages et ses valeurs sûres",
@@ -255,7 +255,7 @@
         {
           "desc": {
             "en": "which file of a release is this board's image",
-            "es": "qué fichero de una versión es la imagen de esta placa",
+            "es": "qué archivo de una versión es la imagen de esta placa",
             "it": "quale file di una versione è l'immagine di questa scheda",
             "de": "welche Datei eines Releases das Image dieser Platine ist",
             "fr": "quel fichier d'une version est l'image de cette carte",
@@ -306,7 +306,7 @@
             "fr": "caméra, laser, broche, routes",
             "pt": "câmara, laser, fuso, rotas",
             "zh": "摄像头、激光、主轴、路由",
-            "ja": "カメラ・レーザー・主軸・ルート"
+            "ja": "カメラ・レーザー・スピンドル・ルート"
           },
           "name": "head.cpp  head.hpp",
           "tree_name": "head.cpp head.hpp"
@@ -480,7 +480,7 @@
             "fr": "réglages, laser, broche, vidéo",
             "pt": "definições, laser, fuso, vídeo",
             "zh": "设置、激光、主轴、视频",
-            "ja": "設定・レーザー・主軸・映像"
+            "ja": "設定・レーザー・スピンドル・映像"
           },
           "name": "test_aux.cpp  test_stream.cpp",
           "tree_name": "test_aux.cpp test_stream.cpp"
@@ -516,7 +516,7 @@
         {
           "desc": {
             "en": "every setting through flash; the example file",
-            "es": "cada ajuste por la flash; el fichero de ejemplo",
+            "es": "cada ajuste por la flash; el archivo de ejemplo",
             "it": "ogni impostazione attraverso la flash; il file di esempio",
             "de": "jede Einstellung durch den Flash; die Beispieldatei",
             "fr": "chaque réglage à travers la flash ; le fichier d'exemple",
