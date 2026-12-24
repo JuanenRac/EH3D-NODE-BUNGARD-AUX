@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **The workflows are checked by zizmor, as advice:** `.github/workflows/zizmor.yml` calls the shared reusable workflow, pinned by its full commit; only a finding of high severity fails the run, and everything from low severity up is listed in the summary of the run.
+- **A clone of a sibling repository is tried again, three times, when the network fails:** the step of the workflow that clones the sibling repositories waits a few seconds and tries again before it fails, so that a runner that is slow to reach GitHub does not turn the run red.
+
 ### Fixed
 
 - **The documentation matches the code:** the list of what is missing no longer says that an older uploaded version is accepted: the firmware refuses it.
