@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The documentation matches the code:** refusing an older uploaded version is no longer listed as missing: the firmware does it.
+
 ## [0.1.8] - The password is asked again to export, change the token or the network and delete a user (not tried on a board)
 
 ### Added
