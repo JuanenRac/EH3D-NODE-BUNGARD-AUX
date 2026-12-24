@@ -12,7 +12,7 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center"><a href="README.md">🇺🇸 English</a> | <a href="README_spa.md">🇪🇸 Español</a> | <a href="README_fra.md">🇫🇷 Français</a> | <a href="README_ita.md">🇮🇹 Italiano</a> | <a href="README_deu.md">🇩🇪 Deutsch</a> | 🇨🇳 <b>中文</b> | <a href="README_jpn.md">🇯🇵 日本語</a> | <a href="README_por.md">🇵🇹 Português</a></p>
 
-### 安装在 Bungard CCD 机床钻头上的小型节点（带有线网口的 ESP32-S3）：发送摄像头视频，用激光测量工作台高度，读取主轴转速和温度，并在主轴过快或过热时断开保护输出。
+### 安装在 Bungard CCD 机器钻头上的小型节点（带有线网口的 ESP32-S3）：发送摄像头视频，用激光测量工作台高度，读取主轴转速和温度，并在主轴过快或过热时断开保护输出。
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
@@ -24,11 +24,11 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**诚实性核对 - 今天真正能运行的内容：** 节点的规则用 C++17 编写并在电脑上测试：带安全默认值的设置文件、由多次激光读数得出的工作台高度测量（异常值会被丢弃，离散过大的测量会被拒绝）、由传感器脉冲得出的主轴转速、带警告、临界值和回差的温度、保护输出，以及节点在网络上说的话（状态、测量、令牌）。ESP-IDF 固件（有线网络、网页服务器、摄像头、主轴脉冲、保护输出）已写好并能用 ESP-IDF 5.5.5 编译，但从未烧录或在板子上运行；**激光（VL53L1X）、温度传感器（DS18B20、NTC、MLX90614）和摄像头（OV2640 或 OV5640）的驱动已编写，但从未在板子上运行过**，所以从未做过任何测量，也没有连接过任何机床。
+**诚实性核对 - 今天真正能运行的内容：** 节点的规则用 C++17 编写并在电脑上测试：带安全默认值的设置文件、由多次激光读数得出的工作台高度测量（异常值会被丢弃，离散过大的测量会被拒绝）、由传感器脉冲得出的主轴转速、带警告、临界值和回差的温度、保护输出，以及节点在网络上说的话（状态、测量、令牌）。ESP-IDF 固件（有线网络、网页服务器、摄像头、主轴脉冲、保护输出）已写好并能用 ESP-IDF 5.5.5 编译，但从未烧录或在板子上运行；**激光（VL53L1X）、温度传感器（DS18B20、NTC、MLX90614）和摄像头（OV2640 或 OV5640）的驱动已编写，但从未在板子上运行过**，所以从未做过任何测量，也没有连接过任何机器。
 
 ---
 
-> **安全（safety）与信息安全状态：** 这不是安全系统。保护输出是给控制单元停机线路的信号，并不能取代它：保护人员和机床的急停是能自行切断驱动的硬件按钮。主轴过快或过热、已启用的温度传感器无响应、或本节点未运行时，输出会断开；没有令牌的节点会拒绝一切测量或查看摄像头的请求。在整个链路于真实机床上试过之前不要依赖它。本项目是独立的：并非由 Bungard Elektronik 制造、认可或支持，出现产品名称只是为了说明它打算配合哪些机床工作。
+> **安全（safety）与信息安全状态：** 这不是安全系统。保护输出是给控制单元停机线路的信号，并不能取代它：保护人员和机器的急停是能自行切断驱动的硬件按钮。主轴过快或过热、已启用的温度传感器无响应、或本节点未运行时，输出会断开；没有令牌的节点会拒绝一切测量或查看摄像头的请求。在整个链路于真实机器上试过之前不要依赖它。本项目是独立的：并非由 Bungard Elektronik 制造、认可或支持，出现产品名称只是为了说明它打算配合哪些机器工作。
 
 ## 📋 速览
 
@@ -38,7 +38,7 @@ GPL-3.0-or-later - see LICENSE
 | 成熟度 | 脚手架 |
 | 测试 | 14 个电脑端测试程序 |
 | 技术栈 | C++17、ESP-IDF 5.5、ESP32-S3、W5500 网络 |
-| 真实硬件 | 否：固件能编译但尚未烧录，也没有连接过任何机床 |
+| 真实硬件 | 否：固件能编译但尚未烧录，也没有连接过任何机器 |
 
 **跳转到：** [概述](#-概述) · [架构](#-架构) · [快速开始](#-快速开始) · [测试](#-测试) · [结构](#-仓库结构) · [相关项目](#-相关项目)
 
@@ -55,7 +55,7 @@ GPL-3.0-or-later - see LICENSE
 | 主轴 | 🟡 | 由传感器脉冲得出的转速（每转任意脉冲数，脉冲停止即视为停转）、带警告、临界值和回差的温度以及保护输出已测试；DS18B20、NTC 和 MLX90614 的驱动已编写但从未运行。 |
 | 摄像头 | 🟠 | MJPEG 视频流已按板子的摄像头接口编写，需要在 menuconfig 中填写板子的引脚；尚未运行。 |
 | 视频（RTSP、ONVIF） | 🟡 | RTSP 会话（OPTIONS、DESCRIBE、SETUP、PLAY、PAUSE、TEARDOWN，走 UDP 或 TCP 连接内，登录（默认 Digest；Basic 和明文 ONVIF 需开启 `stream_allow_plain`））、JPEG 的 RTP 载荷、ONVIF 的发现与 SOAP 服务（配置文件、带尺寸的编码器、流与快照地址、用户令牌）已在电脑上测试；还没有播放器或录像机从真实板子取过视频。 |
-| 真实硬件 | 🔴 | 没有板子运行过这份固件，也没有连接过任何机床。 |
+| 真实硬件 | 🔴 | 没有板子运行过这份固件，也没有连接过任何机器。 |
 | 文档 | 🟡 | 八种语言的 README、设置参考和硬件说明。 |
 
 ## 🎯 概述
@@ -71,7 +71,7 @@ GPL-3.0-or-later - see LICENSE
 
 ## 🧩 在 EH3D 中的角色
 
-EH3D-NODE-BUNGARD-AUX 是 Bungard CCD 机床钻头上的节点，与 EH3D-NODE-BUNGARD（驱动机床的节点）和 EH3D-NODE-BUNGARD-HMI（屏幕）并列。它装在钻头上，用摄像头看板子，测量钻头下方的工作台并监视主轴。桌面程序（EH3D-BUNGARD-GUI、DRILLPRO、ROUTEPRO）用它的测量结果构建工作台高度图（EH3D-COMMON 中的 `eh3d-levelling`）并修正作业的 Z；EH3D-BUNGARD-GUI 可直接或经 EH3D-SERVER 查询该节点（钻头节点窗口）。
+EH3D-NODE-BUNGARD-AUX 是 Bungard CCD 机器钻头上的节点，与 EH3D-NODE-BUNGARD（驱动机器的节点）和 EH3D-NODE-BUNGARD-HMI（屏幕）并列。它装在钻头上，用摄像头看板子，测量钻头下方的工作台并监视主轴。桌面程序（EH3D-BUNGARD-GUI、DRILLPRO、ROUTEPRO）用它的测量结果构建工作台高度图（EH3D-COMMON 中的 `eh3d-levelling`）并修正作业的 Z；EH3D-BUNGARD-GUI 可直接或经 EH3D-SERVER 查询该节点（钻头节点窗口）。
 
 ## 🏛️ 架构
 
@@ -153,7 +153,7 @@ EH3D-NODE-BUNGARD-AUX 是 Bungard CCD 机床钻头上的节点，与 EH3D-NODE-B
 | 设置里的笔误 | 超出范围的值或未知的键会被报告并保留安全默认值；临界温度低于警告温度或量程颠倒时回到默认值 |
 | 固件或仓库里的机密 | 不会编译进任何机密；令牌是其分区中的一项设置 |
 
-**未防御的部分：** 节点不是安全装置。保护输出的可靠性取决于把它接到停机线路的接线，而这里的一切都没有在机床上试过。网络口没有加密（车间网络上的普通 HTTP 端口）：请把它放在独立网络中。
+**未防御的部分：** 节点不是安全装置。保护输出的可靠性取决于把它接到停机线路的接线，而这里的一切都没有在机器上试过。网络口没有加密（车间网络上的普通 HTTP 端口）：请把它放在独立网络中。
 
 ## 🔌 接口
 
@@ -297,7 +297,7 @@ EH3D-NODE-BUNGARD-AUX/
 
 * 构建固件，并在板子上试用驱动。
 * 加入与 EH3D-BUNGARD-GUI、EH3D-SERVER 和屏幕的连接，以及摄像头视图。
-* 在机床上试验接入停机线路的保护输出。
+* 在机器上试验接入停机线路的保护输出。
 
 ## 🌍 语言
 
@@ -306,7 +306,7 @@ README 和文本提供英语、西班牙语、法语、意大利语、德语、�
 ## 🔗 相关项目
 
 * [EH3D-BUNGARD-GUI](https://github.com/JuanenRac/EH3D-BUNGARD-GUI): 用这些测量构建工作台高度图的现代界面
-* [EH3D-NODE-BUNGARD](https://github.com/JuanenRac/EH3D-NODE-BUNGARD): 接在控制单元串口上、驱动机床的节点
+* [EH3D-NODE-BUNGARD](https://github.com/JuanenRac/EH3D-NODE-BUNGARD): 接在控制单元串口上、驱动机器的节点
 * [EH3D-NODE-BUNGARD-HMI](https://github.com/JuanenRac/EH3D-NODE-BUNGARD-HMI): 操作员的触摸屏
 * [EH3D-SERVER](https://github.com/JuanenRac/EH3D-SERVER): 家族的中心：它将把节点的回答带给每个客户端
 * [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON): 家族的公共部分，包括 `eh3d-levelling`（工作台高度图）
