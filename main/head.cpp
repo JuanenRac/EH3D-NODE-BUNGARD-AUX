@@ -336,12 +336,6 @@ esp_err_t calibrate_handler(httpd_req_t* req) {
     return ESP_OK;
 }
 
-bool update_blocked() {
-    if (settings.rpm_enabled && sensors::rpm_now() > 0.0) return true;
-    std::lock_guard<std::mutex> guard(protect_lock);
-    return protect_latch.held();
-}
-
 /// A person acknowledges a protect output that the latch holds open. Refused (409) while a cause is still present.
 std::string protect_ack_now(int& code) {
     bungard_aux::AckResult result;
@@ -576,5 +570,11 @@ std::string calibrate_json(const std::string& kind, double target_mm, bool& foun
 }
 std::string protect_ack_json(int& code) { return protect_ack_now(code); }
 std::string measure_json(int samples) { return measure_json_now(samples < 1 ? 1 : samples > 31 ? 31 : samples); }
+
+bool update_blocked() {
+    if (settings.rpm_enabled && sensors::rpm_now() > 0.0) return true;
+    std::lock_guard<std::mutex> guard(protect_lock);
+    return protect_latch.held();
+}
 
 }  // namespace head
