@@ -31,6 +31,21 @@ void what_asks_for_the_password() {
   CHECK(password_again::needed(base, s));
   CHECK(!password_again::needed(s, s));
   CHECK(!password_again::needed(s, base));   // switching it off asks nothing
+  s = base; s.head.server_update_enabled = true; CHECK(password_again::needed(base, s) && !password_again::needed(s, base));
+  s = base; s.head.aux_token_in_query = true; CHECK(password_again::needed(base, s) && !password_again::needed(s, base));
+  s = base; s.head.server_update_key = std::string(64, 'a'); CHECK(password_again::needed(base, s));
+  {
+    // the key of the server is write-only, is kept when it is sent empty, is erased on request and is 64 lowercase hex characters or nothing
+    Settings out;
+    eh3d::config::Problems found;
+    CHECK(!s.head.server_update_enabled && !s.head.aux_token_in_query);
+    CHECK(eh3d::config::to_json(s, false).find("aaaaaaaa") == std::string::npos);
+    CHECK(eh3d::config::to_json(s, false).find("\"server_update_key_set\":true") != std::string::npos);
+    CHECK(eh3d::config::load(eh3d::config::to_json(s, true), base, out, found) && out.head.server_update_key == s.head.server_update_key);
+    CHECK(eh3d::config::load(R"({"head":{"server_update_key":""}})", s, out, found) && out.head.server_update_key == s.head.server_update_key);
+    CHECK(eh3d::config::load(R"({"head":{"server_update_key_clear":true}})", s, out, found) && out.head.server_update_key.empty());
+    CHECK(!eh3d::config::load(R"({"head":{"server_update_key":"ABC"}})", base, out, found));
+  }
   s = base; s.node_name = "other"; s.head.camera_enabled = !s.head.camera_enabled; s.head.temp_warn_c += 1; s.head.temp_hysteresis_c += 1; s.head.rpm_hysteresis += 1;
   s.head.light_level += 1; s.head.laser_samples += 1;
   CHECK(!password_again::needed(base, s));   // every other setting is saved as before

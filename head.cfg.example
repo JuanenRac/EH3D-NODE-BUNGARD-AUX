@@ -110,3 +110,10 @@ selfcheck_grace_s = 30
 
 # the firmware uploaded from the panel is set to boot only with the .sig of the release (the signature of the key of the EH3D releases); on: a bench setting that also installs an image without one (a signature that is sent is always checked)
 allow_unsigned_upload = off
+
+# A firmware update sent by EH3D-SERVER: off from the factory, and only with the key the server made for this node (64 hex characters).
+server_update_enabled = off
+server_update_key =
+
+# Accept the access token in the address (?token=) too. Off: programs send it in the Authorization header.
+aux_token_in_query = off

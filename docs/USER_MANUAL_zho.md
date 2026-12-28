@@ -50,11 +50,13 @@
 | System | 重启、恢复出厂、定时重启、时区与 NTP、导出和导入设置（导出文件含密钥类信息，请妥善保管）。 |
 | Help / About | 每个页面一个帮助主题。 |
 
-**部分操作需要再次输入密码。** 仅凭已打开的会话不能：创建用户、修改任何密码（包括自己的）、将某人设为管理员、恢复节点出厂设置，也不能进行以下更改：`protect_output`、`protect_latch`、`temp_sensor`、`temp_rom`、`temp_critical_c`、`temp_stale_ms`、`ntc_*`、`rpm_enabled`、`rpm_max`、`rpm_pulses_per_rev`、`rpm_stale_ms`、`rpm_input`、`rpm_edge`、`rpm_auto_threshold`、`rpm_threshold_*`、`stream_brake_*` 的更改，或开启 `stream_allow_plain`、`laser_calibration_enabled`、`allow_unsigned_upload`。节点会要求当前登录者的密码，并由节点自己校验（请求正文中的 `password_again`；修改自己的密码时为 `current`）。错误密码与登录共用同一次数限制，密码从不保存或记录。导出设置（文件包含机密信息；`POST /api/v1/config/export`）、删除用户、修改访问令牌（`token`, `stream_user`, `stream_password`）以及修改网络设置（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`）时同样需要密码。其他设置和收回权限仍照常进行。
+**部分操作需要再次输入密码。** 仅凭已打开的会话不能：创建用户、修改任何密码（包括自己的）、将某人设为管理员、恢复节点出厂设置，也不能进行以下更改：`protect_output`、`protect_latch`、`temp_sensor`、`temp_rom`、`temp_critical_c`、`temp_stale_ms`、`ntc_*`、`rpm_enabled`、`rpm_max`、`rpm_pulses_per_rev`、`rpm_stale_ms`、`rpm_input`、`rpm_edge`、`rpm_auto_threshold`、`rpm_threshold_*`、`stream_brake_*` 的更改，或开启 `stream_allow_plain`、`laser_calibration_enabled`、`allow_unsigned_upload`。节点会要求当前登录者的密码，并由节点自己校验（请求正文中的 `password_again`；修改自己的密码时为 `current`）。错误密码与登录共用同一次数限制，密码从不保存或记录。导出设置（文件包含机密信息；`POST /api/v1/config/export`）、删除用户、修改访问令牌（`token`, `stream_user`, `stream_password`）以及修改网络设置（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`）时同样需要密码。其他设置和收回权限仍照常进行。开启 `server_update_enabled` 或 `aux_token_in_query`、修改 `server_update_key` 时也需要输入密码。
 
 ## 接口
 
-`/api/status` 始终应答。其他请求需以 `Authorization: Bearer` 提供令牌（部分也接受 `?token=`，可能进入日志，建议用请求头）。详见 CONTRACT.md。
+`/api/status` 始终应答。其他请求需以 `Authorization: Bearer` 提供令牌（仅在开启 `aux_token_in_query` 时读取 `?token=`，出厂时关闭：地址可能进入日志）。详见 CONTRACT.md。
+
+**EH3D-SERVER 发送的更新**（出厂时关闭）：`GET /api/v1/server-update` 和 `POST /api/v1/server-update/image`，无需登录。每个请求都带有用本节点密钥和一次性随机数生成的证明。镜像只有带发布版本签名、适用于本板且版本更新时才会安装，主轴转动或保护输出被保持时会拒绝。在 HTTPS 模式下，只要该设置开启，这两个接口也通过 HTTP 应答。仅在计算机上测试过。
 
 | 请求 | 含义 |
 |---|---|
@@ -102,6 +104,9 @@ PUT  /api/v1/config head account
 | `protect_output / protect_latch` | `on / off` | 保护输出及是否保持断开直到确认。 |
 | `light_level / light_max_level / light_auto_off_s` | `60 / 80 / 600` | 初始亮度、上限、自动关闭时间。 |
 | `allow_unsigned_upload` | `off` | 接受未签名镜像（仅台架）。 |
+| `server_update_enabled` | `off` | 接受 EH3D-SERVER 发送的更新。 |
+| `server_update_key` | - | EH3D-SERVER 为本节点生成的密钥，64 个十六进制字符；只写。 |
+| `aux_token_in_query` | `off` | 接受地址中的访问令牌（`?token=`）。 |
 
 ## 安全与停机行为
 

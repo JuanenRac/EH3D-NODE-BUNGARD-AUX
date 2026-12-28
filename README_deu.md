@@ -68,6 +68,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 * Die **Einstellungen**: Jeder abgestimmte Wert (das Netzwerk, die Kamera, der Laser, die Spindel, die Temperatur, der Schutzausgang) ist eine Einstellung des Knotens, im Flash gespeichert und im Web-Panel bearbeitet, nie eine Zahl im Code; ein Wert außerhalb des Bereichs wird mit Begründung abgelehnt.
 * Das **Video, wie es eine IP-Kamera sendet**: RTSP (`rtsp://ADRESSE/stream1`, JPEG über RTP, per UDP oder in der TCP-Verbindung, mit Anmeldung (Digest standardmäßig; Basic und ONVIF im Klartext mit `stream_allow_plain`)) und ONVIF (WS-Discovery, damit Rekorder und Verwaltungsprogramme den Knoten finden, und die Dienste des Profils S: Profile, Encoder mit den Größen, die die Kamera kann, die Adresse von Strom und Schnappschuss, das Benutzer-Token); beide nutzen Benutzer und Passwort der Einstellungen, ohne Passwort wird nichts ausgeliefert.
 * **Das Panel und das Update wie bei den anderen Knoten:** Der Knoten hat das Web-Panel der Knoten von A.R.M.O.R. und von EH3D-NODE-BUNGARD (das Menü in Gruppen mit Sprache und Abmelden am Fuß; eine Übersicht; eine WLAN-Seite mit bis zu drei Ersatznetzen für den Fall, dass das Hauptnetz ausfällt; eine Seite Kopf, die die Einstellungen von Kamera, Streams, Laser und Spindel bearbeitet; Hilfe; Info; Benutzer; das Protokoll), das Kopieren eines Firmware-Slots auf den anderen in beide Richtungen und das Update von der neuesten GitHub-Release dieses Projekts (der von der Release veröffentlichte SHA-256 wird geprüft, die Adresse muss die des Projekts selbst sein und nur ein Administrator löst es aus; die Releases sind nicht signiert). Er teilt seine Firmware-Basis mit EH3D-NODE-BUNGARD.
+* **Update von EH3D-SERVER:** ab Werk aus; mit dem Schlüssel des Knotens kann der Server ein signiertes, neueres Abbild für diese Platine senden, nie bei drehender Spindel (nur auf einem Rechner getestet).
 
 ## 🧩 Rolle in EH3D
 
@@ -214,7 +215,7 @@ Die Version steht in `eh3d.project.json`, und jede Version hat ihren Eintrag in 
 |---|---|
 | Eine Messung wird mit `no_readings` abgelehnt | Kein VL53L1X antwortet am I2C-Bus: prüfe die Pins SDA und SCL in `menuconfig` (die Kamera belegt auf der Waveshare ESP32-S3-ETH GPIO 41 und 42) und die Verdrahtung; der Rest der Antwort ist getestet. |
 | Eine Messung wird mit `too_noisy` abgelehnt | Die Werte streuen mehr als `laser_sigma_max_mm`: lass Kopf und Tisch zur Ruhe kommen oder erhöhe die Grenze etwas; prüfe, dass nichts wackelt. |
-| Der Knoten antwortet 401 auf eine Messung oder die Kamera | Setze `token` in die Seite Kopf (8 bis 64 Zeichen) und sende es im Header `Authorization: Bearer ...` oder in `?token=`. |
+| Der Knoten antwortet 401 auf eine Messung oder die Kamera | Setze `token` in die Seite Kopf (8 bis 64 Zeichen) und sende es im Header `Authorization: Bearer ...` (in `?token=` nur bei eingeschaltetem `aux_token_in_query`). |
 | Der Schutzausgang ist immer offen | Ein eingeschalteter Temperatursensor, der nicht antwortet, gilt als heiß: prüfe sein Kabel und seinen Pin in `menuconfig` sowie `temp_sensor` in die Seite Kopf, oder setze `temp_sensor = none` auf dem Prüfstand. |
 
 ## 📂 Struktur des Repositorys

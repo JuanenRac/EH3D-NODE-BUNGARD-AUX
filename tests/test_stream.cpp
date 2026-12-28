@@ -515,7 +515,11 @@ static void the_routes_of_the_programs_filter_the_source_and_brake_wrong_tokens(
     CHECK(gate_request(s, Route::Snapshot, s.token, r, true, b, 500, brake, no_session) == Gate::Go);   // another source is not touched
     CHECK(gate_request(s, Route::Snapshot, s.token, r, true, a, 1000, brake, no_session) == Gate::Go);   // the wait is over
     CHECK(brake.failures(a) == 0);                                                                        // and the right token puts the count back
-    // the token in the query counts like the one in the header
+    // with the setting off the token in the query is not looked at: the right one opens nothing and counts nothing
+    r.query = "token=" + s.token;
+    CHECK(gate_request(s, Route::Snapshot, "", r, true, b, 2000, brake, no_session) == Gate::Unauthorized && brake.failures(b) == 0);
+    // with it on, the token in the query counts like the one in the header
+    s.aux_token_in_query = true;
     r.query = "token=wrong";
     CHECK(gate_request(s, Route::Snapshot, "", r, true, b, 2000, brake, no_session) == Gate::Unauthorized && brake.failures(b) == 1);
     r.query = "";

@@ -16,6 +16,7 @@
 #include "camera.hpp"
 #include "laser_hw.hpp"
 #include "onewire.hpp"
+#include "server_update.hpp"
 
 namespace bungard_aux {
 
@@ -160,6 +161,13 @@ struct Settings {
 
     // the firmware uploaded from the panel is set to boot only with the signature of the key of the releases (core/upload_sig.hpp)
     bool allow_unsigned_upload = false;     // a bench setting: an uploaded image without a signature is also installed (a signature that is sent is always checked)
+
+    // the firmware sent by EH3D-SERVER (core/server_update.hpp): off from the factory, and it takes the key the server made for this node
+    bool server_update_enabled = false;
+    std::string server_update_key;          // 64 lowercase hex characters, write-only like a password; empty: every request is refused
+
+    // the access token in the address (?token=) of the routes of the programs: off from the factory, the header is what carries it (an address ends up in logs)
+    bool aux_token_in_query = false;
 };
 
 struct Problem {
@@ -447,6 +455,12 @@ inline Settings parse_settings_over(const Settings& base, const std::string& tex
             if (flag()) s.protect_latch = b;
         } else if (key == "allow_unsigned_upload") {
             if (flag()) s.allow_unsigned_upload = b;
+        } else if (key == "server_update_enabled") {
+            if (flag()) s.server_update_enabled = b;
+        } else if (key == "server_update_key") {
+            if (val.empty() || eh3d::server_update::valid_key(val)) s.server_update_key = val; else bad("64 hex characters in lower case");
+        } else if (key == "aux_token_in_query") {
+            if (flag()) s.aux_token_in_query = b;
         } else if (key == "rpm_hysteresis") {
             if (num(0, 50000)) s.rpm_hysteresis = n;
         } else if (key == "selfcheck_enabled") {

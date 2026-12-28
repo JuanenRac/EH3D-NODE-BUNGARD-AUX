@@ -12,7 +12,7 @@
 //   GET  /api/snapshot          one picture of the camera as JPEG (needs the token): what the programs that check the work look at
 //   GET  /api/light             the ring of LEDs around the camera (needs the token)
 //   POST /api/light?on=1&level=70&tone=warm&sectors=left   turns it on or off and changes how it shines (needs the token)
-// The token goes in the header `Authorization: Bearer <token>` or in the query `?token=`. A node without a token refuses every request that changes or measures
+// The token goes in the header `Authorization: Bearer <token>`; in the query `?token=` only with the setting `aux_token_in_query`, off from the factory. A node without a token refuses every request that changes or measures
 // something; it still answers the status. The answers are built here, so the desktop programs, the server and the tests read the same words.
 #pragma once
 
@@ -80,7 +80,7 @@ inline std::string query_value(const std::string& query, const std::string& key)
 inline bool authorized(const Settings& s, Route route, const std::string& bearer, const Request& r) {
     if (route == Route::Status) return true;
     if (s.token.empty()) return route == Route::Stream && false;  // without a token nothing that measures or shows the workshop is served
-    std::string given = !bearer.empty() ? bearer : query_value(r.query, "token");
+    std::string given = !bearer.empty() ? bearer : s.aux_token_in_query ? query_value(r.query, "token") : std::string();   // the address only when the setting says so
     return same_secret(s.token, given);
 }
 

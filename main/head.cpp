@@ -336,6 +336,12 @@ esp_err_t calibrate_handler(httpd_req_t* req) {
     return ESP_OK;
 }
 
+bool update_blocked() {
+    if (settings.rpm_enabled && sensors::rpm_now() > 0.0) return true;
+    std::lock_guard<std::mutex> guard(protect_lock);
+    return protect_latch.held();
+}
+
 /// A person acknowledges a protect output that the latch holds open. Refused (409) while a cause is still present.
 std::string protect_ack_now(int& code) {
     bungard_aux::AckResult result;

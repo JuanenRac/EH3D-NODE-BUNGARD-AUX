@@ -68,6 +68,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 * Le **fichier de réglages** la page Tête : chaque valeur ajustée (le réseau, la caméra, le laser, la broche, la température, la sortie de protection) est une ligne d'un fichier dans sa propre partition, jamais un nombre dans le code ; une valeur hors plage est signalée et la valeur par défaut reste.
 * La **vidéo comme l'envoie une caméra IP** : RTSP (`rtsp://ADRESSE/stream1`, JPEG sur RTP, en UDP ou dans la connexion TCP, avec connexion (Digest par défaut ; Basic et ONVIF en clair avec `stream_allow_plain`)) et ONVIF (WS-Discovery, pour que enregistreurs et gestionnaires trouvent le nœud, et les services du profil S : profils, encodeurs avec les tailles que la caméra sait faire, l'adresse du flux et de l'instantané, le jeton d'utilisateur) ; les deux utilisent l'utilisateur et le mot de passe des réglages, et sans mot de passe rien n'est servi.
 * **Le panneau et la mise à jour, comme les autres nœuds :** le nœud a le panneau web des nœuds d'A.R.M.O.R. et d'EH3D-NODE-BUNGARD (le menu en groupes avec la langue et la déconnexion en pied ; un Résumé ; une page Wi-Fi avec jusqu'à trois réseaux de secours quand le principal tombe ; une page Tête qui modifie les réglages de la caméra, des flux, du laser et de la broche ; Aide ; À propos ; utilisateurs ; le journal), la copie d'un slot de firmware sur l'autre dans les deux sens et la mise à jour depuis la dernière release GitHub de ce projet (le SHA-256 publié par la release est vérifié, l'adresse doit être celle du projet et seul un administrateur la demande ; les releases ne sont pas signées). Il partage sa base de firmware avec EH3D-NODE-BUNGARD.
+* **Mise à jour depuis EH3D-SERVER :** désactivée d'usine ; avec la clé du nœud, le serveur peut envoyer une image signée, plus récente et pour cette carte, jamais tant que la broche tourne (testé sur ordinateur uniquement).
 
 ## 🧩 Rôle dans EH3D
 
@@ -214,7 +215,7 @@ La version se trouve dans `eh3d.project.json`, et chaque version a son entrée d
 |---|---|
 | Une mesure est refusée avec `no_readings` | Aucun VL53L1X ne répond sur le bus I2C : vérifiez les broches SDA et SCL dans `menuconfig` (la caméra prend les GPIO 41 et 42 sur la Waveshare ESP32-S3-ETH) et le câblage ; le reste de la réponse est testé. |
 | Une mesure est refusée avec `too_noisy` | Les lectures se dispersent plus que `laser_sigma_max_mm` : laissez la tête et la table se stabiliser, ou relevez un peu la limite ; vérifiez que rien ne vibre. |
-| Le nœud répond 401 à une mesure ou à la caméra | Réglez `token` dans la page Tête (8 à 64 caractères) et envoyez-le dans l'en-tête `Authorization: Bearer ...` ou dans `?token=`. |
+| Le nœud répond 401 à une mesure ou à la caméra | Réglez `token` dans la page Tête (8 à 64 caractères) et envoyez-le dans l'en-tête `Authorization: Bearer ...` (dans `?token=` seulement avec `aux_token_in_query` activé). |
 | La sortie de protection est toujours ouverte | Un capteur de température activé qui ne répond pas compte comme chaud : vérifiez son fil et sa broche dans `menuconfig` et `temp_sensor` dans la page Tête, ou mettez `temp_sensor = none` au banc. |
 
 ## 📂 Structure du dépôt

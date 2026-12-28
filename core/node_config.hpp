@@ -52,7 +52,7 @@ inline bool as_text(const json::Value& v, std::string& out) {
   if (v.is_string()) { out = v.text; return true; }
   return false;
 }
-inline bool is_secret(std::string_view key) { return key == "token" || key == "stream_password"; }
+inline bool is_secret(std::string_view key) { return key == "token" || key == "stream_password" || key == "server_update_key"; }
 }  // namespace head_detail
 
 // Applies the members of a `head` object on top of `h`; whatever the object omits stays as it was. Each member is checked by the same rules as a line of head.cfg.
@@ -76,7 +76,7 @@ inline void head_read(const json::Value& head, bungard_aux::Settings& h, Problem
     text += key + " = " + v + "\n";
   }
   // a secret that is only to be cleared has no value member of its own
-  for (const char* secret : {"token", "stream_password"}) {
+  for (const char* secret : {"token", "stream_password", "server_update_key"}) {
     const json::Value* clear = head.get(std::string(secret) + "_clear");
     if (clear != nullptr && clear->is_bool() && clear->boolean && head.get(secret) == nullptr) text += std::string(secret) + " = \n";
   }
@@ -128,7 +128,9 @@ inline void head_write(json::Writer& w, const bungard_aux::Settings& h, bool sec
   w.field("temp_sensor", bungard_aux::temp_sensor_text(h.temp_sensor)).field("temp_resolution", h.temp_resolution).field("temp_rom", h.temp_rom).field("ntc_series_ohm", h.ntc_series_ohm).field("ntc_r25_ohm", h.ntc_r25_ohm).field("ntc_beta", h.ntc_beta)
       .field("temp_warn_c", h.temp_warn_c).field("temp_critical_c", h.temp_critical_c).field("temp_hysteresis_c", h.temp_hysteresis_c).field("temp_stale_ms", static_cast<long long>(h.temp_stale_ms)).field("protect_output", h.protect_output).field("protect_latch", h.protect_latch).field("rpm_hysteresis", static_cast<long long>(h.rpm_hysteresis))
       .field("selfcheck_enabled", h.selfcheck_enabled).field("selfcheck_laser_age_max_s", static_cast<long long>(h.selfcheck_laser_age_max_s))
-      .field("selfcheck_grace_s", static_cast<long long>(h.selfcheck_grace_s)).field("allow_unsigned_upload", h.allow_unsigned_upload);
+      .field("selfcheck_grace_s", static_cast<long long>(h.selfcheck_grace_s)).field("allow_unsigned_upload", h.allow_unsigned_upload)
+      .field("server_update_enabled", h.server_update_enabled).field("aux_token_in_query", h.aux_token_in_query);
+  if (secrets) w.field("server_update_key", h.server_update_key); else w.field("server_update_key_set", !h.server_update_key.empty());
   if (secrets) w.field("token", h.token); else w.field("token_set", !h.token.empty());
 }
 

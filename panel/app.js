@@ -193,7 +193,7 @@ const isDirty = () => (S.page === "head" && S.head ? JSON.stringify(headBody()) 
 
 // ---- the head's settings: the node says what it refuses ---------------------------------------------------------------------------------
 
-const SECRETS = ["token", "stream_password"];
+const SECRETS = ["token", "stream_password", "server_update_key"];
 // Shows what the node refused, next to the field, until that field changes (the ranges are checked by the node, which knows them).
 function revalidateHead() {
   S.problems.head = Object.assign({}, S.server);
@@ -613,7 +613,8 @@ function headPage() {
         secret("fStreamPassword", "stream_password", t("fStreamPasswordHint")),
         hf("fStreamAllowPlain", "stream_allow_plain", { type: "checkbox", hint: t("fStreamAllowPlainHint") }),
         secret("fToken", "token", t("fTokenHint")),
-        !h.token_set ? note(t("noTokenNote"), "info") : null),
+        !h.token_set ? note(t("noTokenNote"), "info") : null,
+        hf("fTokenInQuery", "aux_token_in_query", { type: "checkbox", hint: t("fTokenInQueryHint") })),
       card(t("hLaser"), el("p", { class: "muted" }, t("hLaserIntro")),
         hf("fLaserOn", "laser_enabled", { type: "checkbox", rerender: true }),
         h.laser_enabled ? [
@@ -653,7 +654,9 @@ function headPage() {
         note(t("hSpindleSafety"), "bad")),
       card(t("mUpload"),
         hf("fAllowUnsigned", "allow_unsigned_upload", { type: "checkbox", rerender: true, hint: t("fAllowUnsignedHint") }),
-        h.allow_unsigned_upload ? note(t("allowUnsignedWarn"), "bad") : null)));
+        h.allow_unsigned_upload ? note(t("allowUnsignedWarn"), "bad") : null,
+        hf("fServerUpdate", "server_update_enabled", { type: "checkbox", rerender: true, hint: t("fServerUpdateHint") }),
+        secret("fServerKey", "server_update_key", t("fServerKeyHint")))));
 }
 
 // ---- the network page -----------------------------------------------------------------------------------------------------------------

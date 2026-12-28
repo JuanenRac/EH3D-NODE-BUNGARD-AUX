@@ -50,11 +50,13 @@ HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus 
 | System | Neustart, Werksreset, periodischer Neustart, Zeitzone und NTP, Einstellungen exportieren und importieren (der Export enthält Geheimnisse: privat halten). |
 | Help / About | Ein Hilfethema je Seite. |
 
-**Manches verlangt das Passwort erneut.** Eine offene Sitzung allein genügt nicht, um: einen Benutzer anzulegen, irgendein Passwort zu ändern (auch das eigene), jemanden zum Administrator zu machen, den Knoten auf Werkseinstellungen zurückzusetzen oder Folgendes zu ändern: `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*` oder das Einschalten von `stream_allow_plain`, `laser_calibration_enabled` oder `allow_unsigned_upload`. Der Knoten verlangt das Passwort der angemeldeten Person und prüft es selbst (`password_again` im Inhalt der Anfrage; `current` beim Ändern des eigenen Passworts). Falsche Passwörter zählen für dieselbe Grenze wie bei der Anmeldung, und das Passwort wird nie gespeichert oder protokolliert. Es wird auch verlangt, um die Einstellungen zu exportieren (die Datei enthält die Geheimnisse; `POST /api/v1/config/export`), einen Benutzer zu löschen, das Zugriffstoken (`token`, `stream_user`, `stream_password`) oder eine Netzwerkeinstellung (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`) zu ändern. Alle anderen Einstellungen werden wie bisher gespeichert, ebenso das Entziehen eines Rechts.
+**Manches verlangt das Passwort erneut.** Eine offene Sitzung allein genügt nicht, um: einen Benutzer anzulegen, irgendein Passwort zu ändern (auch das eigene), jemanden zum Administrator zu machen, den Knoten auf Werkseinstellungen zurückzusetzen oder Folgendes zu ändern: `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*` oder das Einschalten von `stream_allow_plain`, `laser_calibration_enabled` oder `allow_unsigned_upload`. Der Knoten verlangt das Passwort der angemeldeten Person und prüft es selbst (`password_again` im Inhalt der Anfrage; `current` beim Ändern des eigenen Passworts). Falsche Passwörter zählen für dieselbe Grenze wie bei der Anmeldung, und das Passwort wird nie gespeichert oder protokolliert. Es wird auch verlangt, um die Einstellungen zu exportieren (die Datei enthält die Geheimnisse; `POST /api/v1/config/export`), einen Benutzer zu löschen, das Zugriffstoken (`token`, `stream_user`, `stream_password`) oder eine Netzwerkeinstellung (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`) zu ändern. Alle anderen Einstellungen werden wie bisher gespeichert, ebenso das Entziehen eines Rechts. Es wird auch zum Einschalten von `server_update_enabled` oder `aux_token_in_query` und zum Ändern von `server_update_key` verlangt.
 
 ## Schnittstellen
 
-`/api/status` antwortet immer. Sonst ist das Token als `Authorization: Bearer` nötig (manche nehmen auch `?token=`, das in Protokollen landen kann: Header bevorzugen). Einzelheiten in CONTRACT.md.
+`/api/status` antwortet immer. Sonst ist das Token als `Authorization: Bearer` nötig (`?token=` wird nur mit eingeschaltetem `aux_token_in_query` gelesen, ab Werk aus: eine Adresse kann in Protokollen landen). Einzelheiten in CONTRACT.md.
+
+**Von EH3D-SERVER gesendetes Update** (ab Werk aus): `GET /api/v1/server-update` und `POST /api/v1/server-update/image`, ohne Anmeldung. Jede Anfrage trägt einen Nachweis mit dem Schlüssel dieses Knotens und einer einmal gültigen Nonce. Das Abbild wird nur mit der Signatur der Releases, für diese Platine und wenn neuer installiert, und abgelehnt, solange die Spindel dreht oder der Schutzausgang gehalten wird. Im HTTPS-Modus antworten diese zwei Routen auch über HTTP, solange die Einstellung an ist. Nur auf einem Rechner getestet.
 
 | Anfrage | Bedeutung |
 |---|---|
@@ -102,6 +104,9 @@ In der Oberfläche bearbeitet; die Schlüssel sind die aus `head.cfg.example`, d
 | `protect_output / protect_latch` | `on / off` | Schutzausgang und ob er bis zur Quittierung offen bleibt. |
 | `light_level / light_max_level / light_auto_off_s` | `60 / 80 / 600` | Startstufe, Obergrenze, Abschaltzeit. |
 | `allow_unsigned_upload` | `off` | Unsigniertes Abbild annehmen (nur Werkbank). |
+| `server_update_enabled` | `off` | Ein von EH3D-SERVER gesendetes Update annehmen. |
+| `server_update_key` | - | Schlüssel, den EH3D-SERVER für diesen Knoten erzeugt hat, 64 Hex-Zeichen; nur schreibbar. |
+| `aux_token_in_query` | `off` | Zugriffstoken in der Adresse annehmen (`?token=`). |
 
 ## Sicherheit und Stoppverhalten
 
