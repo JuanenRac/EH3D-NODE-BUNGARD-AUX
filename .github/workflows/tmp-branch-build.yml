@@ -1,4 +1,4 @@
-# Temporary: compiles the images of this branch once. It is removed before the branch is merged.
+# Temporary: compiles the images of this branch once (second pass after a link error). It is removed before the branch is merged.
 name: Branch firmware check (temporary)
 
 on:
