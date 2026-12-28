@@ -263,7 +263,7 @@ static void words_of_the_network() {
     parse_request_line("GET /secret HTTP/1.1", lost);
     CHECK(route_of(lost) == Route::NotFound);
 
-    // the token: in the header or in the query; a node without a token serves only the status
+    // the token: in the header, or in the query only with aux_token_in_query; a node without a token serves only the status
     Settings with;
     with.token = "abcdefgh12";
     Request m;
@@ -273,6 +273,10 @@ static void words_of_the_network() {
     CHECK(authorized(with, Route::Measure, "abcdefgh12", m));
     Request q;
     parse_request_line("GET /stream?token=abcdefgh12 HTTP/1.1", q);
+    CHECK(!with.aux_token_in_query);                        // off from the factory: nothing depends on ?token=
+    CHECK(!authorized(with, Route::Stream, "", q));
+    CHECK(authorized(with, Route::Stream, "abcdefgh12", q));
+    with.aux_token_in_query = true;
     CHECK(authorized(with, Route::Stream, "", q));
     Request q2;
     parse_request_line("GET /stream?token=nope HTTP/1.1", q2);

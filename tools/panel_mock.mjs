@@ -64,7 +64,7 @@ const head = {
   laser_enabled: true, laser_samples: 7, laser_timeout_ms: 500, laser_offset_mm: 0, laser_range_min_mm: 10, laser_range_max_mm: 400, laser_sigma_max_mm: 0.2,
   laser_distance_mode: "long", laser_timing_budget_ms: 100, laser_roi: "16x16", laser_roi_center: 0, laser_outlier_k: 3, laser_outlier_floor_mm: 0.05, laser_calibration_enabled: true, laser_cal_offset_mm: 0, laser_cal_xtalk_cps: 0,
   rpm_enabled: true, rpm_pulses_per_rev: 1, rpm_max: 24000, rpm_stale_ms: 1000,
-  temp_sensor: "ds18b20", ntc_series_ohm: 10000, ntc_r25_ohm: 10000, ntc_beta: 3950, temp_warn_c: 55, temp_critical_c: 70, temp_hysteresis_c: 3, protect_output: true, allow_unsigned_upload: false, token_set: true,
+  temp_sensor: "ds18b20", ntc_series_ohm: 10000, ntc_r25_ohm: 10000, ntc_beta: 3950, temp_warn_c: 55, temp_critical_c: 70, temp_hysteresis_c: 3, protect_output: true, allow_unsigned_upload: false, server_update_enabled: false, server_update_key_set: false, aux_token_in_query: false, token_set: true,
 };
 // the machine settings of the node of the machine (not used by this node)
 const machine = {

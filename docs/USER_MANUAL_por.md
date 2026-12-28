@@ -50,11 +50,13 @@ HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo
 | System | Reinício, reposição de fábrica, reinício periódico, fuso horário e NTP, exportar e importar definições (a exportação contém segredos: guarde-a em privado). |
 | Help / About | Um tópico de ajuda por página. |
 
-**Algumas ações pedem novamente a palavra-passe.** A sessão aberta não basta para: criar um utilizador, alterar qualquer palavra-passe (a própria também), tornar alguém administrador, repor o nó de fábrica ou alterar `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, ou ativar `stream_allow_plain`, `laser_calibration_enabled` ou `allow_unsigned_upload`. O nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido; `current` ao alterar a própria palavra-passe). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. Também é pedida para exportar as definições (o ficheiro contém os segredos; `POST /api/v1/config/export`), eliminar um utilizador, alterar o token de acesso (`token`, `stream_user`, `stream_password`) e alterar uma definição de rede (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). As restantes definições são guardadas como antes, tal como retirar um direito.
+**Algumas ações pedem novamente a palavra-passe.** A sessão aberta não basta para: criar um utilizador, alterar qualquer palavra-passe (a própria também), tornar alguém administrador, repor o nó de fábrica ou alterar `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, ou ativar `stream_allow_plain`, `laser_calibration_enabled` ou `allow_unsigned_upload`. O nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido; `current` ao alterar a própria palavra-passe). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. Também é pedida para exportar as definições (o ficheiro contém os segredos; `POST /api/v1/config/export`), eliminar um utilizador, alterar o token de acesso (`token`, `stream_user`, `stream_password`) e alterar uma definição de rede (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). As restantes definições são guardadas como antes, tal como retirar um direito. Também é pedida para ativar `server_update_enabled` ou `aux_token_in_query` e para alterar `server_update_key`.
 
 ## Interfaces
 
-`/api/status` responde sempre. Os outros exigem o token como `Authorization: Bearer` (alguns aceitam `?token=`, que pode ficar em registos: prefira o cabeçalho). Detalhes em CONTRACT.md.
+`/api/status` responde sempre. Os outros exigem o token como `Authorization: Bearer` (`?token=` só é lido com `aux_token_in_query` ligado, desligado de fábrica: um endereço pode ficar em registos). Detalhes em CONTRACT.md.
+
+**Atualização enviada pelo EH3D-SERVER** (desligada de fábrica): `GET /api/v1/server-update` e `POST /api/v1/server-update/image`, sem iniciar sessão. Cada pedido leva uma prova feita com a chave deste nó e um número de utilização única. A imagem só é instalada com a assinatura das versões publicadas, para esta placa e mais recente, e é recusada enquanto o fuso roda ou a saída de proteção está retida. No modo HTTPS estas duas rotas respondem também por HTTP enquanto a definição estiver ligada. Testado apenas num computador.
 
 | Pedido | Significado |
 |---|---|
@@ -102,6 +104,9 @@ Editam-se no painel; as chaves são as de `head.cfg.example`, que as lista todas
 | `protect_output / protect_latch` | `on / off` | Saída de proteção e se fica aberta até reconhecer. |
 | `light_level / light_max_level / light_auto_off_s` | `60 / 80 / 600` | Nível inicial, teto, desligar automático. |
 | `allow_unsigned_upload` | `off` | Aceitar imagem sem assinatura (só bancada). |
+| `server_update_enabled` | `off` | Aceitar uma atualização enviada pelo EH3D-SERVER. |
+| `server_update_key` | - | Chave que o EH3D-SERVER criou para este nó, 64 caracteres hexadecimais; só de escrita. |
+| `aux_token_in_query` | `off` | Aceitar o token de acesso no endereço (`?token=`). |
 
 ## Segurança e comportamento de paragem
 

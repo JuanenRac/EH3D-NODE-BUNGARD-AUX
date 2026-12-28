@@ -68,6 +68,7 @@ Each line is one part of this repository and the light says how far it is today.
 * The **settings**: every tuned value (the network, the camera, the laser, the spindle, the temperature, the protect output) is a setting of the node, kept in flash and edited on the web panel, never a number in the code; a value out of range is refused with the reason.
 * The **video as an IP camera sends it**: RTSP (`rtsp://ADDRESS/stream1`, JPEG over RTP, over UDP or inside the TCP connection, with a login (Digest by default; Basic and ONVIF in the clear with `stream_allow_plain`)) and ONVIF (WS-Discovery, so that recorders and managers find the node, and the services of profile S: profiles, encoders with the sizes the camera can do, the address of the stream and of the snapshot, the user token); both use the user and the password of the settings, and without a password nothing is served.
 * **The panel and the update, as the other nodes have them:** the node has the web panel of the nodes of A.R.M.O.R. and of EH3D-NODE-BUNGARD (the menu in groups with the language and the sign-out at its foot; a Summary; a Wi-Fi page with up to three backup networks for when the main one is lost; a Head page that edits the settings of the camera, the streams, the laser and the spindle; Help; About; users; the log), the copy of one firmware slot over the other in both directions and the update from the newest GitHub release of this project (the SHA-256 that the release publishes is checked, the address must be the project's own and only an administrator asks for it; the releases are not signed). It shares its firmware base with EH3D-NODE-BUNGARD.
+* **Update from EH3D-SERVER:** off from the factory; with the key of the node, the server can send a signed, newer image for this board, never while the spindle turns (tested on a computer only).
 
 ## 🧩 Role in EH3D
 
@@ -214,7 +215,7 @@ The version lives in `eh3d.project.json`, and each version has its entry in [CHA
 |---|---|
 | A measure is refused with `no_readings` | No VL53L1X answers on the I2C bus: check the pins SDA and SCL in `menuconfig` (the camera takes GPIO 41 and 42 on the Waveshare ESP32-S3-ETH) and the wiring; the rest of the answer is tested. |
 | A measure is refused with `too_noisy` | The readings spread more than `laser_sigma_max_mm`: let the head and the table settle, or raise the limit a little; check that nothing shakes. |
-| The node answers 401 to a measure or to the camera | Set `token` in the Head page (8 to 64 characters) and send it in the header `Authorization: Bearer ...` or in `?token=`. |
+| The node answers 401 to a measure or to the camera | Set `token` in the Head page (8 to 64 characters) and send it in the header `Authorization: Bearer ...` (in `?token=` only with `aux_token_in_query` on). |
 | The protect output is always open | A temperature sensor that is on and does not answer counts as hot: check its wire and its pin in `menuconfig` and `temp_sensor` in the Head page, or set `temp_sensor = none` on the bench. |
 
 ## 📂 Repository Structure

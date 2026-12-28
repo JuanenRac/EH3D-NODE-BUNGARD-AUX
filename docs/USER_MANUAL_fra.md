@@ -50,11 +50,13 @@ HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique
 | System | Redémarrage, remise d'usine, redémarrage périodique, fuseau et NTP, export et import des réglages (l'export contient des secrets : à garder privé). |
 | Help / About | Une rubrique d'aide par page. |
 
-**Certaines actions redemandent le mot de passe.** Une session ouverte ne suffit pas pour : créer un utilisateur, changer un mot de passe (le sien aussi), nommer un administrateur, réinitialiser le nœud aux réglages d'usine ou modifier `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, ou l'activation de `stream_allow_plain`, `laser_calibration_enabled` ou `allow_unsigned_upload`. Le nœud demande le mot de passe de la personne connectée et le vérifie lui-même (`password_again` dans le corps de la requête ; `current` pour changer son propre mot de passe). Les mots de passe erronés comptent dans la même limite que la connexion, et le mot de passe n'est jamais enregistré ni journalisé. Il est aussi demandé pour exporter les réglages (le fichier contient les secrets ; `POST /api/v1/config/export`), supprimer un utilisateur, changer le jeton d'accès (`token`, `stream_user`, `stream_password`) et changer un réglage réseau (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). Les autres réglages sont enregistrés comme avant, de même que le retrait d'un droit.
+**Certaines actions redemandent le mot de passe.** Une session ouverte ne suffit pas pour : créer un utilisateur, changer un mot de passe (le sien aussi), nommer un administrateur, réinitialiser le nœud aux réglages d'usine ou modifier `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, ou l'activation de `stream_allow_plain`, `laser_calibration_enabled` ou `allow_unsigned_upload`. Le nœud demande le mot de passe de la personne connectée et le vérifie lui-même (`password_again` dans le corps de la requête ; `current` pour changer son propre mot de passe). Les mots de passe erronés comptent dans la même limite que la connexion, et le mot de passe n'est jamais enregistré ni journalisé. Il est aussi demandé pour exporter les réglages (le fichier contient les secrets ; `POST /api/v1/config/export`), supprimer un utilisateur, changer le jeton d'accès (`token`, `stream_user`, `stream_password`) et changer un réglage réseau (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). Les autres réglages sont enregistrés comme avant, de même que le retrait d'un droit. Il est aussi demandé pour activer `server_update_enabled` ou `aux_token_in_query` et pour changer `server_update_key`.
 
 ## Interfaces
 
-`/api/status` répond toujours. Les autres demandent le jeton en `Authorization: Bearer` (certaines acceptent `?token=`, qui peut finir dans des journaux : préférer l'en-tête). Détails dans CONTRACT.md.
+`/api/status` répond toujours. Les autres demandent le jeton en `Authorization: Bearer` (`?token=` n'est lu qu'avec `aux_token_in_query` activé, désactivé d'usine : une adresse peut finir dans des journaux). Détails dans CONTRACT.md.
+
+**Mise à jour envoyée par EH3D-SERVER** (désactivée d'usine) : `GET /api/v1/server-update` et `POST /api/v1/server-update/image`, sans connexion. Chaque requête porte une preuve faite avec la clé de ce nœud et un nonce à usage unique. L'image n'est installée qu'avec la signature des versions publiées, pour cette carte et plus récente, et elle est refusée tant que la broche tourne ou que la sortie de protection est maintenue. En mode HTTPS, ces deux routes répondent aussi en HTTP tant que le réglage est activé. Testé sur ordinateur uniquement.
 
 | Requête | Signification |
 |---|---|
@@ -102,6 +104,9 @@ Modifiés dans le panneau ; les clés sont celles de `head.cfg.example`, qui les
 | `protect_output / protect_latch` | `on / off` | Sortie de protection et maintien jusqu'à acquittement. |
 | `light_level / light_max_level / light_auto_off_s` | `60 / 80 / 600` | Niveau initial, plafond, extinction. |
 | `allow_unsigned_upload` | `off` | Accepter une image non signée (établi seulement). |
+| `server_update_enabled` | `off` | Accepter une mise à jour envoyée par EH3D-SERVER. |
+| `server_update_key` | - | Clé qu'EH3D-SERVER a créée pour ce nœud, 64 caractères hexadécimaux ; écriture seule. |
+| `aux_token_in_query` | `off` | Accepter le jeton d'accès dans l'adresse (`?token=`). |
 
 ## Sécurité et comportement à l'arrêt
 

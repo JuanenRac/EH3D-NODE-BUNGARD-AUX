@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because the drivers of the laser, of the temperature sensors and of the camera have never run on a board, no measure has ever been taken, and nothing has been connected to a machine.
 
-The register has 39 requirements: 18 implemented, 16 prototype, 5 planned and 0 validated. By progress: 18 done, 16 partial, 0 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 40 requirements: 18 implemented, 17 prototype, 5 planned and 0 validated. By progress: 18 done, 17 partial, 0 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -83,3 +83,4 @@ The check is `tools/test_requirements.py`: it reads this table, finds each test 
 | NBAX-037 | The protect output opens the stop line of a real control unit when the spindle is too hot. | planned | blocked | none | `planned:real_protect::the_output_opens_the_stop_line` | Needs the wiring, a control unit and a person ready to stop the machine. |
 | NBAX-038 | The camera streams to a player and to an ONVIF client. | planned | blocked | none | `planned:real_camera::the_camera_streams_to_a_player` | Needs the camera, a board and a player. |
 | NBAX-039 | The update from GitHub and the upload of a file in the panel are installed only with the signature of the key of the releases over the image. | prototype | partial | host-test | `test_release::signatures` | The check of the signature is tested on a computer against a signature made by ssh-keygen; the download and the check together have not run on a board. The upload of a `.bin` in the panel takes the `.sig` first and installs the image only with that signature (`test_release::uploaded_signatures`), unless the bench setting `allow_unsigned_upload` is on. |
+| NBAX-040 | An update sent by EH3D-SERVER is off from the factory and is installed only with the proof of the key of the node and the checks of a signed, newer image of this board. | prototype | partial | host-test | `test_server_update::a_wrong_proof_is_refused_before_the_flash_and_counts` | Tested on a computer against a twin of the node (`core/server_update.hpp`); not run on a board, nor against the server over a network. |

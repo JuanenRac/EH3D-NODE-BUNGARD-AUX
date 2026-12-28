@@ -50,11 +50,13 @@ HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo
 | System | Riavvio, ripristino di fabbrica, riavvio periodico, fuso orario e NTP, esportazione e importazione delle impostazioni (l'esportazione contiene segreti: tenerla privata). |
 | Help / About | Un argomento di aiuto per ogni pagina. |
 
-**Alcune azioni richiedono di nuovo la password.** La sola sessione aperta non basta per: creare un utente, cambiare qualsiasi password (anche la propria), rendere qualcuno amministratore, ripristinare il nodo alle impostazioni di fabbrica o modificare `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, o l'attivazione di `stream_allow_plain`, `laser_calibration_enabled` o `allow_unsigned_upload`. Il nodo chiede la password della persona che ha effettuato l'accesso e la verifica da sé (`password_again` nel corpo della richiesta; `current` quando si cambia la propria password). Le password errate contano nello stesso limite dell'accesso, e la password non viene mai salvata né registrata. Viene richiesta anche per esportare le impostazioni (il file contiene i segreti; `POST /api/v1/config/export`), eliminare un utente, cambiare il token di accesso (`token`, `stream_user`, `stream_password`) e cambiare un'impostazione di rete (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). Le altre impostazioni si salvano come prima, così come togliere un diritto.
+**Alcune azioni richiedono di nuovo la password.** La sola sessione aperta non basta per: creare un utente, cambiare qualsiasi password (anche la propria), rendere qualcuno amministratore, ripristinare il nodo alle impostazioni di fabbrica o modificare `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, o l'attivazione di `stream_allow_plain`, `laser_calibration_enabled` o `allow_unsigned_upload`. Il nodo chiede la password della persona che ha effettuato l'accesso e la verifica da sé (`password_again` nel corpo della richiesta; `current` quando si cambia la propria password). Le password errate contano nello stesso limite dell'accesso, e la password non viene mai salvata né registrata. Viene richiesta anche per esportare le impostazioni (il file contiene i segreti; `POST /api/v1/config/export`), eliminare un utente, cambiare il token di accesso (`token`, `stream_user`, `stream_password`) e cambiare un'impostazione di rete (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). Le altre impostazioni si salvano come prima, così come togliere un diritto. È richiesta anche per attivare `server_update_enabled` o `aux_token_in_query` e per cambiare `server_update_key`.
 
 ## Interfacce
 
-`/api/status` risponde sempre. Le altre richiedono il token come `Authorization: Bearer` (alcune accettano `?token=`, che può finire nei registri: preferire l'intestazione). Dettagli in CONTRACT.md.
+`/api/status` risponde sempre. Le altre richiedono il token come `Authorization: Bearer` (`?token=` viene letto solo con `aux_token_in_query` attivo, disattivato di fabbrica: un indirizzo può finire nei registri). Dettagli in CONTRACT.md.
+
+**Aggiornamento inviato da EH3D-SERVER** (disattivato di fabbrica): `GET /api/v1/server-update` e `POST /api/v1/server-update/image`, senza accesso. Ogni richiesta porta una prova fatta con la chiave di questo nodo e un nonce monouso. L'immagine viene installata solo con la firma delle release, per questa scheda e più nuova, e viene rifiutata mentre il mandrino gira o l'uscita di protezione è trattenuta. In modalità HTTPS queste due rotte rispondono anche in HTTP finché l'impostazione è attiva. Provato solo su un computer.
 
 | Richiesta | Significato |
 |---|---|
@@ -102,6 +104,9 @@ Si modificano nel pannello; le chiavi sono quelle di `head.cfg.example`, che le 
 | `protect_output / protect_latch` | `on / off` | Uscita di protezione e se resta aperta fino al riconoscimento. |
 | `light_level / light_max_level / light_auto_off_s` | `60 / 80 / 600` | Livello iniziale, massimo, spegnimento. |
 | `allow_unsigned_upload` | `off` | Accettare immagine senza firma (solo banco). |
+| `server_update_enabled` | `off` | Accettare un aggiornamento inviato da EH3D-SERVER. |
+| `server_update_key` | - | Chiave che EH3D-SERVER ha creato per questo nodo, 64 caratteri esadecimali; sola scrittura. |
+| `aux_token_in_query` | `off` | Accettare il token di accesso nell'indirizzo (`?token=`). |
 
 ## Sicurezza e comportamento all'arresto
 

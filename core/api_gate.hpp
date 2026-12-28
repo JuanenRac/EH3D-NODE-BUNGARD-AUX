@@ -29,7 +29,7 @@ inline Gate gate_request(const Settings& s, Route route, const std::string& bear
                          std::uint32_t now_ms, LoginBrake& brake, SignedIn signed_in) {
     if (!source_ok) return Gate::SourceRefused;
     if (brake.locked(source, now_ms)) return Gate::Locked;
-    const bool offered = !bearer.empty() || !query_value(r.query, "token").empty();
+    const bool offered = !bearer.empty() || (s.aux_token_in_query && !query_value(r.query, "token").empty());
     if (authorized(s, route, bearer, r)) {
         if (offered && route != Route::Status) brake.succeeded(source);
         return Gate::Go;

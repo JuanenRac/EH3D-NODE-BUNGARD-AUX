@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **The node accepts a firmware update sent by EH3D-SERVER (off from the factory; tested on a computer, not on a board):** protocol `eh3d-node-update/1`, `GET /api/v1/server-update` and `POST /api/v1/server-update/image`. New settings `server_update_enabled` and `server_update_key` (write-only, 64 hex characters), in the eight languages; switching it on or changing the key asks for the password again. A request is let in only with a proof made with the key and a single-use nonce, before a byte of flash is touched; wrong proofs are braked like wrong passwords; it is refused while the spindle turns, while the protect output is held or while another image is being written. The image must carry the signature of the releases, be for this board, be of the version announced and be newer: the bench setting never applies. In HTTPS mode the two routes also answer on plain HTTP while the setting is on.
+
+### Security
+
+- **CHANGE OF BEHAVIOUR: the access token in the address (`?token=`) is no longer read unless the new setting `aux_token_in_query` is on (off from the factory):** programs send `Authorization: Bearer`, as the programs of the suite already do. A player or a script of your own that used `?token=` needs the header, or the setting.
+
 ### Changed
 
 - **One word for one thing in the translations:** Spanish says "archivo" (it said "fichero" in places); Japanese says "スピンドル" for the spindle and "機械" for the machine; Chinese says "机器" for the machine. The term the suite already used most was taken; no native speaker reviewed it.
@@ -12,6 +20,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **The image carries the mark of its board:** the linker left out the constant that held it, so an image made for another board of this node was accepted. The node now writes the mark in its log at start, which keeps the text in the image, and the firmware build fails when the image does not name its own board alone (checked in the build; not tried on a board).
 - **The documentation matches the code:** the list of what is missing no longer says that an older uploaded version is accepted: the firmware refuses it.
 
 ## [0.1.8] - The password is asked again to export, change the token or the network and delete a user (not tried on a board)

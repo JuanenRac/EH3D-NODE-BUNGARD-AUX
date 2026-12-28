@@ -50,11 +50,13 @@ HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (m
 | System | Restart, factory reset, periodic restart, time zone and NTP, export and import of settings (the export holds secrets: keep it private). |
 | Help / About | A help topic for each page. |
 
-**Some things ask for the password again.** An open session alone is not enough for: creating a user, changing any password (your own too), making somebody an administrator, resetting the node to factory settings, or changing `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, or switching on `stream_allow_plain`, `laser_calibration_enabled` or `allow_unsigned_upload`. The node asks for the password of the person signed in and checks it itself (`password_again` in the body of the request; `current` when you change your own password). Wrong passwords count against the same limit as the sign-in, and the password is never stored or logged. It also asks to export the settings (the file holds the secrets; `POST /api/v1/config/export`), to delete a user, to change the access token (`token`, `stream_user`, `stream_password`) and to change a network setting (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). Every other setting is saved as before, and so is taking a right away.
+**Some things ask for the password again.** An open session alone is not enough for: creating a user, changing any password (your own too), making somebody an administrator, resetting the node to factory settings, or changing `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, or switching on `stream_allow_plain`, `laser_calibration_enabled` or `allow_unsigned_upload`. The node asks for the password of the person signed in and checks it itself (`password_again` in the body of the request; `current` when you change your own password). Wrong passwords count against the same limit as the sign-in, and the password is never stored or logged. It also asks to export the settings (the file holds the secrets; `POST /api/v1/config/export`), to delete a user, to change the access token (`token`, `stream_user`, `stream_password`) and to change a network setting (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). Every other setting is saved as before, and so is taking a right away. It is also asked to switch on `server_update_enabled` or `aux_token_in_query` and to change `server_update_key`.
 
 ## Interfaces
 
-`/api/status` is always answered. The other requests need the token as `Authorization: Bearer` (some also take `?token=`, which may end up in logs: prefer the header). Details in CONTRACT.md.
+`/api/status` is always answered. The other requests need the token as `Authorization: Bearer` (`?token=` is read only with `aux_token_in_query` on, off from the factory: an address may end up in logs). Details in CONTRACT.md.
+
+**Update sent by EH3D-SERVER** (off from the factory): `GET /api/v1/server-update` and `POST /api/v1/server-update/image`, with no sign-in. Each request carries a proof made with the key of this node and a single-use nonce. The image is installed only with the signature of the releases, for this board and newer, and it is refused while the spindle turns or the protect output is held. In HTTPS mode these two routes also answer on plain HTTP while the setting is on. Tested on a computer only.
 
 | Request | Meaning |
 |---|---|
@@ -102,6 +104,9 @@ Edited on the panel; the keys are those of `head.cfg.example`, which lists all o
 | `protect_output / protect_latch` | `on / off` | Protect output and whether it stays open until acknowledged. |
 | `light_level / light_max_level / light_auto_off_s` | `60 / 80 / 600` | Start level, ceiling, switch-off time. |
 | `allow_unsigned_upload` | `off` | Accept an unsigned uploaded image (bench only). |
+| `server_update_enabled` | `off` | Accept an update sent by EH3D-SERVER. |
+| `server_update_key` | - | Key EH3D-SERVER made for this node, 64 hex characters; write-only. |
+| `aux_token_in_query` | `off` | Accept the access token in the address (`?token=`). |
 
 ## Safety and stop behaviour
 

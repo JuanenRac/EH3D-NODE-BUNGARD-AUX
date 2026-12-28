@@ -68,6 +68,7 @@ Cada línea es una parte de este repositorio y la luz dice hasta dónde llega ho
 * Los **ajustes**: cada valor afinado (la red, la cámara, el láser, el husillo, la temperatura, la salida de protección) es un ajuste del nodo, guardado en la flash y editado en el panel web, nunca un número en el código; un valor fuera de rango se rechaza con su motivo.
 * El **vídeo como lo envía una cámara IP**: RTSP (`rtsp://DIRECCIÓN/stream1`, JPEG sobre RTP, por UDP o dentro de la conexión TCP, con acceso (Digest por defecto; Basic y ONVIF en claro con `stream_allow_plain`)) y ONVIF (WS-Discovery, para que grabadores y gestores encuentren el nodo, y los servicios del perfil S: perfiles, codificadores con los tamaños que la cámara puede hacer, la dirección del flujo y de la instantánea, el token de usuario); los dos usan el usuario y la contraseña de los ajustes, y sin contraseña no se sirve nada.
 * **El panel y la actualización, como los otros nodos:** el nodo tiene el panel web de los nodos de A.R.M.O.R. y de EH3D-NODE-BUNGARD (el menú en grupos con el idioma y el cierre de sesión al pie; un Resumen; una página Wi-Fi con hasta tres redes de respaldo por si cae la principal; una página Cabezal que edita los ajustes de la cámara, las transmisiones, el láser y el husillo; Ayuda; Acerca de; usuarios; el registro), la copia de un slot de firmware sobre el otro en ambos sentidos y la actualización desde la última release de GitHub de este proyecto (se comprueba el SHA-256 que publica la release, la dirección debe ser la del propio proyecto y solo la pide un administrador; las releases no están firmadas). Comparte su base de firmware con EH3D-NODE-BUNGARD.
+* **Actualización desde EH3D-SERVER:** apagada de fábrica; con la clave del nodo, el servidor puede enviar una imagen firmada, más nueva y de esta placa, nunca con el husillo girando (solo probado en un ordenador).
 
 ## 🧩 Papel en EH3D
 
@@ -214,7 +215,7 @@ La versión está en `eh3d.project.json`, y cada versión tiene su entrada en [C
 |---|---|
 | Una medida se rechaza con `no_readings` | Ningún VL53L1X responde en el bus I2C: comprueba los pines SDA y SCL en `menuconfig` (la cámara usa los GPIO 41 y 42 en la Waveshare ESP32-S3-ETH) y el cableado; el resto de la respuesta está probado. |
 | Una medida se rechaza con `too_noisy` | Las lecturas se dispersan más que `laser_sigma_max_mm`: deja que se asienten el cabezal y la mesa, o sube un poco el límite; comprueba que nada vibra. |
-| El nodo responde 401 a una medida o a la cámara | Pon `token` en la página Cabezal (de 8 a 64 caracteres) y envíalo en la cabecera `Authorization: Bearer ...` o en `?token=`. |
+| El nodo responde 401 a una medida o a la cámara | Pon `token` en la página Cabezal (de 8 a 64 caracteres) y envíalo en la cabecera `Authorization: Bearer ...` (en `?token=` solo con `aux_token_in_query` activado). |
 | La salida de protección está siempre abierta | Un sensor de temperatura activado que no responde cuenta como caliente: comprueba su cable y su pin en `menuconfig` y `temp_sensor` en la página Cabezal, o pon `temp_sensor = none` en el banco. |
 
 ## 📂 Estructura del repositorio

@@ -50,11 +50,13 @@ Bungard CCD ドリル機のヘッドに載せる ESP32-S3 用ファームウェ�
 | System | 再起動、工場出荷状態への初期化、定期再起動、タイムゾーンと NTP、設定のエクスポートとインポート（エクスポートには秘密情報が含まれるため非公開にしてください）。 |
 | Help / About | 各ページのヘルプ項目。 |
 
-**一部の操作ではパスワードの再入力が必要です。** ログイン中のセッションだけでは、次のことはできません：ユーザーの作成、パスワードの変更（自分のものも含む）、管理者権限の付与、工場出荷状態への初期化、そして`protect_output`、`protect_latch`、`temp_sensor`、`temp_rom`、`temp_critical_c`、`temp_stale_ms`、`ntc_*`、`rpm_enabled`、`rpm_max`、`rpm_pulses_per_rev`、`rpm_stale_ms`、`rpm_input`、`rpm_edge`、`rpm_auto_threshold`、`rpm_threshold_*`、`stream_brake_*` の変更、または `stream_allow_plain`、`laser_calibration_enabled`、`allow_unsigned_upload` の有効化。ノードがログインしているユーザーのパスワードを求め、ノード自身が確認します（リクエスト本文の `password_again`。自分のパスワードを変える場合は `current`）。誤ったパスワードはログインと同じ回数制限に数えられ、パスワードは保存も記録もされません。設定のエクスポート（ファイルには秘密情報が含まれます。`POST /api/v1/config/export`）、ユーザーの削除、アクセストークン（`token`, `stream_user`, `stream_password`）の変更、ネットワーク設定（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`）の変更でも再入力が必要です。ほかの設定と権限の取り下げはこれまでどおりです。
+**一部の操作ではパスワードの再入力が必要です。** ログイン中のセッションだけでは、次のことはできません：ユーザーの作成、パスワードの変更（自分のものも含む）、管理者権限の付与、工場出荷状態への初期化、そして`protect_output`、`protect_latch`、`temp_sensor`、`temp_rom`、`temp_critical_c`、`temp_stale_ms`、`ntc_*`、`rpm_enabled`、`rpm_max`、`rpm_pulses_per_rev`、`rpm_stale_ms`、`rpm_input`、`rpm_edge`、`rpm_auto_threshold`、`rpm_threshold_*`、`stream_brake_*` の変更、または `stream_allow_plain`、`laser_calibration_enabled`、`allow_unsigned_upload` の有効化。ノードがログインしているユーザーのパスワードを求め、ノード自身が確認します（リクエスト本文の `password_again`。自分のパスワードを変える場合は `current`）。誤ったパスワードはログインと同じ回数制限に数えられ、パスワードは保存も記録もされません。設定のエクスポート（ファイルには秘密情報が含まれます。`POST /api/v1/config/export`）、ユーザーの削除、アクセストークン（`token`, `stream_user`, `stream_password`）の変更、ネットワーク設定（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`）の変更でも再入力が必要です。ほかの設定と権限の取り下げはこれまでどおりです。`server_update_enabled` または `aux_token_in_query` の有効化と `server_update_key` の変更でも求められます。
 
 ## インターフェース
 
-`/api/status` は常に応答します。その他は `Authorization: Bearer` のトークンが必要です（一部は `?token=` も可ですがログに残るためヘッダーを推奨）。詳細は CONTRACT.md。
+`/api/status` は常に応答します。その他は `Authorization: Bearer` のトークンが必要です（`?token=` は `aux_token_in_query` がオンの場合のみ読み取ります。出荷時はオフです。アドレスはログに残ることがあります）。詳細は CONTRACT.md。
+
+**EH3D-SERVER から送られる更新**（出荷時はオフ）：`GET /api/v1/server-update` と `POST /api/v1/server-update/image`。ログインは不要です。各リクエストには、このノードのキーと一度限りのノンスで作った証明が必要です。イメージはリリースの署名があり、このボード用で、より新しい場合だけインストールされ、スピンドルの回転中や保護出力の保持中は拒否されます。HTTPS モードでも、設定がオンの間はこの 2 つの経路は HTTP でも応答します。コンピューター上でのみテスト済みです。
 
 | リクエスト | 意味 |
 |---|---|
@@ -102,6 +104,9 @@ PUT  /api/v1/config head account
 | `protect_output / protect_latch` | `on / off` | 保護出力と、確認まで開いたままにするか。 |
 | `light_level / light_max_level / light_auto_off_s` | `60 / 80 / 600` | 初期の明るさ、上限、自動消灯。 |
 | `allow_unsigned_upload` | `off` | 署名なしイメージを受け付ける（作業台のみ）。 |
+| `server_update_enabled` | `off` | EH3D-SERVER から送られる更新を受け付けます。 |
+| `server_update_key` | - | EH3D-SERVER がこのノード用に作成したキー（16 進 64 文字）。書き込み専用。 |
+| `aux_token_in_query` | `off` | アドレス内のアクセストークン（`?token=`）を受け付けます。 |
 
 ## 安全と停止時の動作
 
