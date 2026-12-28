@@ -80,6 +80,12 @@ idf.py menuconfig
 idf.py -p COM5 build flash
 ```
 
+### Imágenes sin marca de placa y recuperación por cable
+
+A partir de la versión siguiente a la 0.1.8, el nodo rechaza toda imagen de firmware que no diga su placa (`wrong_firmware`): un fichero enviado desde el panel, una versión de GitHub, una imagen enviada por EH3D-SERVER y el arranque de la otra ranura. **Las imágenes ya publicadas (hasta la 0.1.8) no llevan marca y se rechazan**, así que un nodo con el firmware nuevo no puede volver a ellas desde el panel. Un nodo con un firmware anterior se actualiza al nuevo como siempre.
+
+Para volver a una imagen antigua, o recuperar un nodo que no se puede actualizar por la red, usa el cable: graba el `-complete.bin` de tu placa con las órdenes de arriba (`write_flash 0x0`). El cable no comprueba la marca. Sobrescribe los ajustes y usuarios guardados, así que exporta antes los ajustes si el nodo aún responde. No probado en una placa.
+
 ## 6. Primer arranque
 
 El registro y el código de instalación salen por el **puerto USB nativo** del chip (GPIO 19/20), a 115200 baudios, en cualquier monitor serie. En una placa con dos tomas USB use la nativa, no la del puente USB-serie.

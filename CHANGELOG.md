@@ -10,6 +10,7 @@ All notable changes to this project are documented here.
 
 ### Security
 
+- **CHANGE OF BEHAVIOUR: the node refuses a firmware image that names no board (`wrong_firmware`; tested on a computer, not on a board):** `kRequireMark` is on. **The images already published (up to 0.1.8) carry no mark and are refused** (upload, GitHub, EH3D-SERVER and the start of the other slot); they can only be put back by cable (`-complete.bin`, see the wiring and flashing guide). `main/node_guard.cpp` now keeps the mark in the image by itself (`start()` reads it through a volatile pointer, so the linker cannot drop it) and refuses to compile when the mark and the board of the build differ.
 - **CHANGE OF BEHAVIOUR: the access token in the address (`?token=`) is no longer read unless the new setting `aux_token_in_query` is on (off from the factory):** programs send `Authorization: Bearer`, as the programs of the suite already do. A player or a script of your own that used `?token=` needs the header, or the setting.
 
 ### Changed

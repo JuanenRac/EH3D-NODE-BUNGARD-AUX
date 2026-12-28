@@ -165,7 +165,7 @@ Refusals of the web panel:
 | `invalid` | Some setting is wrong; `problems` names each field. |
 | `422 would_lock_out` | The new list of allowed networks would shut you out. |
 | `409 not_newer` | The image is not newer than the running one. |
-| `wrong_firmware` | The image is for another board. |
+| `wrong_firmware` | The image is for another board, or it names no board (an older image). |
 
 ## Troubleshooting
 
