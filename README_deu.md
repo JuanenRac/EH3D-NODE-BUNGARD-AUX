@@ -207,7 +207,7 @@ Selbsttest für den Tag, an dem der Kopf auf die Hardware trifft: `python tools/
 
 ## 🏗️ Build und Veröffentlichung
 
-Die Version steht in `eh3d.project.json`, und jede Version hat ihren Eintrag in [CHANGELOG.md](CHANGELOG.md). `build.sh` / `build.bat` bauen und führen die Tests auf dem Rechner aus, `test.sh` / `test.bat` die Prüfungen des Repositorys. Die Firmware wird mit ESP-IDF 5.5.5 gebaut (`idf.py build`), was noch nicht geschehen ist; es wurde noch kein Release veröffentlicht.
+Die Version steht in `eh3d.project.json`, und jede Version hat ihren Eintrag in [CHANGELOG.md](CHANGELOG.md). `build.sh` / `build.bat` bauen und führen die Tests auf dem Rechner aus, `test.sh` / `test.bat` die Prüfungen des Repositorys. Die Firmware-Images werden mit ESP-IDF 5.5.5 in GitHub Actions gebaut und mit ihren Signaturen in den Releases veröffentlicht; keines wurde auf eine Platine geflasht.
 
 ## 🩺 Fehlerbehebung
 

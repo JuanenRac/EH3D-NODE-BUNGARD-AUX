@@ -207,7 +207,7 @@ python -I tools/ci_validate.py
 
 ## 🏗️ 构建与发布
 
-版本在 `eh3d.project.json` 中，每个版本在 [CHANGELOG.md](CHANGELOG.md) 中都有条目。`build.sh` / `build.bat` 构建并运行电脑测试，`test.sh` / `test.bat` 运行仓库检查。固件用 ESP-IDF 5.5.5 构建（`idf.py build`），尚未进行；还没有发布过版本。
+版本在 `eh3d.project.json` 中，每个版本在 [CHANGELOG.md](CHANGELOG.md) 中都有条目。`build.sh` / `build.bat` 构建并运行电脑测试，`test.sh` / `test.bat` 运行仓库检查。固件镜像在 GitHub Actions 中用 ESP-IDF 5.5.5 构建，并连同签名发布在各版本中；尚未烧录到任何电路板上。
 
 ## 🩺 故障排除
 

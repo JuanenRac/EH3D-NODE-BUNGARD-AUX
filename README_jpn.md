@@ -207,7 +207,7 @@ python -I tools/ci_validate.py
 
 ## 🏗️ ビルドとリリース
 
-バージョンは `eh3d.project.json` にあり、各バージョンは [CHANGELOG.md](CHANGELOG.md) に項目があります。`build.sh` / `build.bat` はコンピューター上のテストをビルドして実行し、`test.sh` / `test.bat` はリポジトリのチェックを実行します。ファームウェアは ESP-IDF 5.5.5（`idf.py build`）でビルドしますが、まだ行っていません。リリースは公開していません。
+バージョンは `eh3d.project.json` にあり、各バージョンは [CHANGELOG.md](CHANGELOG.md) に項目があります。`build.sh` / `build.bat` はコンピューター上のテストをビルドして実行し、`test.sh` / `test.bat` はリポジトリのチェックを実行します。ファームウェアのイメージは GitHub Actions 上の ESP-IDF 5.5.5 でビルドし、署名とともにリリースで公開しています。基板に書き込んだものはまだありません。
 
 ## 🩺 トラブルシューティング
 

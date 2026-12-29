@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **More tests of the update sent by EH3D-SERVER (on a computer, not on a board):** a signed image that names no board is refused; a flash that cannot be opened or written leaves nothing to boot; after a connection cut at the start, after the signature or at the last byte, the next request installs; and which routes plain HTTP still serves in HTTPS-only mode.
+
+### Changed
+
+- **The node takes the chip layer of the shared firmware (builds for the same two ESP32-S3 boards; not tried on a board):** `core/board.hpp` names the chip and its pin table, and the shared sources (network, entropy, the panel's shared routes, the guard, the board mark, the settings) are again the same files as in EH3D-COMMON.
+- **In HTTPS-only mode, plain HTTP serves exactly the two routes of the server update:** the test was a prefix of the address, which also let through other addresses that began the same way. The rule is now in `core/server_update.hpp`, where it is tested.
+
+### Fixed
+
+- **Old sentences of the documentation:** the README said the firmware had not been built and no release had been published (eight languages); the security policy and the project manifest said the sensor drivers were not written.
+
 ## [0.1.9] - Images without a board mark are refused
 
 ### Added

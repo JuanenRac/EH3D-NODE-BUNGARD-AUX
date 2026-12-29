@@ -207,7 +207,7 @@ Self-test for the day the head meets the hardware: `python tools/selftest.py --h
 
 ## 🏗️ Build & Release
 
-The version lives in `eh3d.project.json`, and each version has its entry in [CHANGELOG.md](CHANGELOG.md). `build.sh` / `build.bat` build and run the host tests and `test.sh` / `test.bat` run the repository checks. The firmware is built with ESP-IDF 5.5.5 (`idf.py build`), which has not been done yet; no release has been published.
+The version lives in `eh3d.project.json`, and each version has its entry in [CHANGELOG.md](CHANGELOG.md). `build.sh` / `build.bat` build and run the host tests and `test.sh` / `test.bat` run the repository checks. The firmware images are built with ESP-IDF 5.5.5 in GitHub Actions and published in the releases with their signatures; none has been flashed on a board.
 
 ## 🩺 Troubleshooting
 

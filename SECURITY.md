@@ -9,7 +9,9 @@ What the firmware does, and what is tested on a computer:
 * Without a token the node refuses the measure and the camera; with one, the token is compared in constant time and is never shown or logged. Nothing secret is compiled in.
 * A value out of range in `head.cfg` or an unknown key is reported and the safe default stays.
 
-What it does **not** do: the firmware has not been built or run on a board, the drivers of the laser and of the temperature sensors are not written, and the network port is plain HTTP with no encryption: keep it on a network of its own.
+A firmware update is installed only with the signature of the key of the EH3D releases, unless the bench setting `allow_unsigned_upload` (off from the factory) lets an unsigned uploaded file in; flashing by cable checks no signature.
+
+What it does **not** do: the firmware is built but has never run on a board, the drivers of the laser and of the temperature sensors have never read a real sensor, the video stream and any request over plain HTTP are not encrypted (keep the node on a network of its own), and it has had no independent review.
 
 ## Reporting a problem
 

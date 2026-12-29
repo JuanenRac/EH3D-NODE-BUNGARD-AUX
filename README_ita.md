@@ -207,7 +207,7 @@ Autotest per il giorno in cui la testa incontra l'hardware: `python tools/selfte
 
 ## 🏗️ Compilazione e rilascio
 
-La versione è in `eh3d.project.json`, e ogni versione ha la sua voce in [CHANGELOG.md](CHANGELOG.md). `build.sh` / `build.bat` compilano ed eseguono le prove sul computer e `test.sh` / `test.bat` eseguono i controlli del repository. Il firmware si compila con ESP-IDF 5.5.5 (`idf.py build`), cosa che non è ancora stata fatta; nessuna release è stata pubblicata.
+La versione è in `eh3d.project.json`, e ogni versione ha la sua voce in [CHANGELOG.md](CHANGELOG.md). `build.sh` / `build.bat` compilano ed eseguono le prove sul computer e `test.sh` / `test.bat` eseguono i controlli del repository. Le immagini del firmware sono compilate con ESP-IDF 5.5.5 in GitHub Actions e pubblicate nelle release con le loro firme; nessuna è stata scritta su una scheda.
 
 ## 🩺 Risoluzione dei problemi
 
