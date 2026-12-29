@@ -3,7 +3,6 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
-#!/usr/bin/env node
 /**
  * EH3D-NODE-BUNGARD-AUX - a stand-in for the node, to work on the web panel without a board.
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.

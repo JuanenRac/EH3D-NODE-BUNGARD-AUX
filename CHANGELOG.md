@@ -10,6 +10,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **Pictures of the README:** the pages of the panel taken again; the screenshot scripts start again and ask the browser for English.
 - **The node takes the chip layer of the shared firmware (builds for the same two ESP32-S3 boards; not tried on a board):** `core/board.hpp` names the chip and its pin table, and the shared sources (network, entropy, the panel's shared routes, the guard, the board mark, the settings) are again the same files as in EH3D-COMMON.
 - **In HTTPS-only mode, plain HTTP serves exactly the two routes of the server update:** the test was a prefix of the address, which also let through other addresses that began the same way. The rule is now in `core/server_update.hpp`, where it is tested.
 
