@@ -78,6 +78,14 @@ class LatchThroughARestart(unittest.TestCase):
         self.assertIn("blob_write(kLatchKey", head)
         self.assertLess(head.index("sensors::protect_set(open);"), head.index("blob_write(kLatchKey"))
 
+class VideoClientsThatVanish(unittest.TestCase):
+    def test_the_connection_is_probed_and_the_picture_given_back_before_it_is_sent(self):
+        stream = read("main/stream.cpp")
+        for word in ("SO_KEEPALIVE", "SO_SNDTIMEO", "rtsp_silent_too_long("):
+            self.assertIn(word, stream)
+        sending = stream.split("auto packets = bungard_aux::rtp_jpeg_packets(", 1)[1]
+        self.assertLess(sending.index("esp_camera_fb_return(fb);"), sending.index("for (const auto& p : packets)"))
+
 
 if __name__ == "__main__":
     unittest.main()

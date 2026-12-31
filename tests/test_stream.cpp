@@ -544,6 +544,12 @@ static void the_routes_of_the_programs_filter_the_source_and_brake_wrong_tokens(
 }
 
 int main() {
+    {
+        constexpr std::int64_t s = 1000000;
+        CHECK(!rtsp_silent_too_long(false, false, 20 * s, 0, 0, 20 * s, 60) && rtsp_silent_too_long(false, false, 21 * s, 0, 0, 20 * s, 60));
+        CHECK(!rtsp_silent_too_long(true, true, 100 * s, 0, 10 * s, 20 * s, 60) && rtsp_silent_too_long(true, true, 101 * s, 0, 10 * s, 20 * s, 60));
+        CHECK(!rtsp_silent_too_long(true, false, 1000 * s, 0, 0, 20 * s, 60));   // paused, or by TCP
+    }
     the_brake_locks_a_source_after_its_free_tries_and_doubles_the_wait();
     the_password_is_not_taken_as_it_is_unless_the_setting_says_so();
     a_user_token_is_good_once_and_only_when_it_is_fresh();

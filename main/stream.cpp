@@ -156,7 +156,20 @@ void rtsp_connection(void* arg) {
     std::uint16_t seq = static_cast<std::uint16_t>(esp_random());
     std::uint32_t ssrc = esp_random();
     std::int64_t next_frame_us = 0;
+    std::int64_t heard_us = born_us;   // when the player last said anything
+    bool played = false;               // a session that is paused is not one that never got to play
     bool run = true;
+    // a player that is gone is noticed: the connection is probed when it is quiet, and a send it does not take ends it
+    {
+        int keep = 1, idle = 20, interval = 5, count = 3;
+        setsockopt(cl.fd, SOL_SOCKET, SO_KEEPALIVE, &keep, sizeof keep);
+        setsockopt(cl.fd, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof idle);
+        setsockopt(cl.fd, IPPROTO_TCP, TCP_KEEPINTVL, &interval, sizeof interval);
+        setsockopt(cl.fd, IPPROTO_TCP, TCP_KEEPCNT, &count, sizeof count);
+        timeval send_limit = {};
+        send_limit.tv_sec = 5;
+        setsockopt(cl.fd, SOL_SOCKET, SO_SNDTIMEO, &send_limit, sizeof send_limit);
+    }
     while (run && !session.ended()) {
         // wait for a request, or for the time of the next picture when one is being sent
         timeval tv = {};
@@ -167,11 +180,13 @@ void rtsp_connection(void* arg) {
         FD_SET(cl.fd, &rs);
         int ready = select(cl.fd + 1, &rs, nullptr, nullptr, &tv);
         if (ready < 0) break;
-        if (!session.playing() && esp_timer_get_time() - born_us > kSetupLimitUs) break;  // it did not get to play in time
+        played = played || session.playing();
+        if (bungard_aux::rtsp_silent_too_long(played, session.playing() && !session.transport().tcp, esp_timer_get_time(), born_us, heard_us, kSetupLimitUs, rc.timeout_s)) break;
         if (ready > 0) {
             char buf[1024];
             int n = recv(cl.fd, buf, sizeof buf, 0);
             if (n <= 0) break;
+            heard_us = esp_timer_get_time();
             inbox.append(buf, static_cast<std::size_t>(n));
             if (inbox.size() > 8192) break;  // a request that never ends
             while (true) {
@@ -226,6 +241,7 @@ void rtsp_connection(void* arg) {
             camera_fb_t* fb = esp_camera_fb_get();
             if (fb) {
                 auto packets = bungard_aux::rtp_jpeg_packets(fb->buf, fb->len, seq, static_cast<std::uint32_t>(esp_timer_get_time() * 9 / 100), ssrc);
+                esp_camera_fb_return(fb);   // the packets are a copy: a slow player does not keep one of the two pictures of the camera
                 seq = static_cast<std::uint16_t>(seq + packets.size());
                 for (const auto& p : packets) {
                     if (session.transport().tcp) {
@@ -240,7 +256,6 @@ void rtsp_connection(void* arg) {
                         sendto(udp, p.data(), p.size(), 0, reinterpret_cast<sockaddr*>(&to), sizeof to);
                     }
                 }
-                esp_camera_fb_return(fb);
             }
             next_frame_us = esp_timer_get_time() + 1000000 / (cfg.camera_fps_max ? cfg.camera_fps_max : 1);
         }
