@@ -17,6 +17,7 @@ All notable changes to this project are documented here.
 - The laser of the head gives whole millimetres: a measure was refused as too noisy as soon as one reading differed, and reported a spread of 0 when the rest were thrown away. A difference of one step is now kept and the spread is never reported finer than the step allows (not tried with the sensor).
 - Only the update sent by EH3D-SERVER looked at the spindle before restarting. The restart button, factory reset, slot change, firmware upload and installation from GitHub are now refused (409 `spindle_busy`) while the spindle turns or the protect output is held, and the periodic restart and the guard's restart for memory wait (not tried on a board).
 - A protect output or a speed measurement switched on with no pin did nothing and was not said: the self-check now raises `AUX-P03` and `AUX-R04`. The documents say that `AUX-R03` (stalled) only comes out of the simulator, and that the output opens or closes without the node having seen the spindle turn.
+- The latch of the protect output was lost at a restart or a loss of power, so the output allowed the spindle again with nobody acknowledging it. The reason is now kept in the flash. A temperature sensor that has not given its first reading (5 s) no longer latches the output at every start (not tried on a board).
 
 ## [0.2.0] - Pending changes of the auxiliary node
 

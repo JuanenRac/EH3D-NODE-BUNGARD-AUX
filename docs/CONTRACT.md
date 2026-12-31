@@ -49,7 +49,7 @@ Always answered, with or without the token. One line of JSON; a program must ign
 | `protect_trips` | number | how many times the protect output has opened since the start |
 | `protect_last` | text | why it opened last (`none` when it has not) |
 | `protect_last_s` | number | the running time, in seconds, of the last opening; -1 when it has not opened |
-| `protect_latched` | bool | the protect output is held open until a person acknowledges it (setting `protect_latch`), even if no cause is present any more |
+| `protect_latched` | bool | the protect output is held open until a person acknowledges it (setting `protect_latch`), even if no cause is present any more; it is kept through a restart and a loss of power |
 
 The server hands the answer on as it is and reads none of its keys itself; a program that reads the status must ignore a key it does not know, and treat a key that is missing as not known.
 

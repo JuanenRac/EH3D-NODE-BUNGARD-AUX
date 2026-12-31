@@ -90,12 +90,26 @@ static void unwired_functions() {
     CHECK(!self_check(s, cfg).has("AUX-P03") && !self_check(s, cfg).has("AUX-R04"));
 }
 
+// The latch is handed back after a restart, and the silence of a sensor that is still starting is not held.
+static void latch_through_a_restart() {
+    ProtectLatch latch;
+    CHECK(latch.apply(ProtectReason::SensorSilent, true, 100) == ProtectReason::SensorSilent && !latch.held());
+    CHECK(latch.apply(ProtectReason::None, true, 200) == ProtectReason::None);
+    CHECK(latch.apply(ProtectReason::TooFast, true, 300) == ProtectReason::TooFast && latch.held());
+    ProtectLatch after;
+    after.restore(protect_reason_from(protect_reason_text(latch.held_reason())));
+    CHECK(after.apply(ProtectReason::None, true) == ProtectReason::TooFast);
+    CHECK(after.acknowledge() == AckResult::Cleared && !after.held());
+    CHECK(protect_reason_from("none") == ProtectReason::None && protect_reason_from("") == ProtectReason::None);
+}
+
 static std::string codes_of(const HeadSim& sim) { return parsed(json_status(sim.status())).string_or("selfcheck_codes", "?"); }
 static std::string overall_of(const HeadSim& sim) { return parsed(json_status(sim.status())).string_or("selfcheck", "?"); }
 static bool has_code(const HeadSim& sim, const char* code) { return self_check(sim.status(), sim.settings()).has(code); }
 
 int main() {
     unwired_functions();
+    latch_through_a_restart();
   // ---- the contract page and the answers say the same ---------------------------------------------------------------------
   {
     HeadSim sim(secure());

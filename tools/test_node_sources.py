@@ -71,6 +71,13 @@ class UnwiredFunctions(unittest.TestCase):
     def test_the_hardware_note_does_not_say_the_spindle_was_seen(self):
         self.assertNotIn("only after the node has seen the spindle", read("docs/HARDWARE.md"))
 
+class LatchThroughARestart(unittest.TestCase):
+    def test_the_latch_is_read_at_the_start_and_saved_when_it_changes(self):
+        head = read("main/head.cpp")
+        self.assertIn("protect_latch.restore(", head)
+        self.assertIn("blob_write(kLatchKey", head)
+        self.assertLess(head.index("sensors::protect_set(open);"), head.index("blob_write(kLatchKey"))
+
 
 if __name__ == "__main__":
     unittest.main()
