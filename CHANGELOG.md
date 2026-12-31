@@ -10,6 +10,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- The firmware links again with the laser driver now that the pins of the head are settings.
 - **The video address of a node on Wi-Fi:** ONVIF and RTSP told viewers the address of the cable only (0.0.0.0 without it); they now tell the address of the node on its network, or that of its own access point.
 - **The heat of the spindle in the panel:** a hot or warm spindle was shown as normal; the panel now reads the words the node sends, and says when there is no temperature reading.
 - **Building with the analogue speed sensor:** the sensor code used the settings before declaring them, so an image with that pin set did not build.
