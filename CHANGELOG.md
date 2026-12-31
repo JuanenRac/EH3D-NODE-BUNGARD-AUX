@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.0] - Pending changes of the auxiliary node
+
 ### Added
 
 - **More tests of the update sent by EH3D-SERVER (on a computer, not on a board):** a signed image that names no board is refused; a flash that cannot be opened or written leaves nothing to boot; after a connection cut at the start, after the signature or at the last byte, the next request installs; and which routes plain HTTP still serves in HTTPS-only mode.
