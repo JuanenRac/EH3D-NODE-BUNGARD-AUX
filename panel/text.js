@@ -20,6 +20,7 @@ const L = {
   themeToLight: ["Light theme", "Tema claro", "Helles Design", "Thème clair", "Tema chiaro", "ライトテーマ", "浅色主题", "Tema claro"],
   themeToDark: ["Dark theme", "Tema oscuro", "Dunkles Design", "Thème sombre", "Tema scuro", "ダークテーマ", "深色主题", "Tema escuro"],
   showShort: ["Show", "Mostrar", "Zeigen", "Afficher", "Mostra", "表示", "显示", "Mostrar"],
+  e_https_required: ["This request is only answered over HTTPS.", "Esta petición solo se responde por HTTPS.", "Diese Anfrage wird nur über HTTPS beantwortet.", "Cette requête n'est acceptée qu'en HTTPS.", "Questa richiesta riceve risposta solo in HTTPS.", "このリクエストは HTTPS でのみ応答します。", "此请求只通过 HTTPS 应答。", "Este pedido só é respondido por HTTPS."],
   e_other: ["The node answered with an error: {0}", "El nodo respondió con un error: {0}", "Der Knoten antwortete mit einem Fehler: {0}", "Le nœud a répondu par une erreur : {0}", "Il nodo ha risposto con un errore: {0}", "ノードがエラーを返しました：{0}", "节点返回了错误：{0}", "O nó respondeu com um erro: {0}"],
   // ---- the head
   appName: ["EH3D Bungard head node", "Nodo EH3D del cabezal Bungard", "EH3D-Knoten des Bungard-Kopfes", "Nœud EH3D de la tête Bungard", "Nodo EH3D della testa Bungard", "EH3D Bungard ヘッドノード", "EH3D Bungard 钻头节点", "Nó EH3D do cabeçote Bungard"],
