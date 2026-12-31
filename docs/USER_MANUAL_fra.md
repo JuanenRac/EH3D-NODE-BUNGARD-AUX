@@ -37,7 +37,7 @@ Tenir BOOT 8 s dans les 30 premières secondes après la mise sous tension effac
 
 ## Panneau web
 
-HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique lui-même (mode `http`, `both` ou `https` ; `both` par défaut). Huit langues. Rôles : administrateur (tout) et lecteur (lecture). Les mauvais mots de passe sont freinés et les requêtes de réseaux non autorisés (`admin_sources`) refusées. En mode `https`, le HTTP en clair ne fait que rediriger (sauf les deux routes de mise à jour d'EH3D-SERVER) : un programme qui ne parle que HTTP, dont EH3D-SERVER, ne peut plus lire l'état ni les mesures, et ONVIF et la photo restent annoncés en `http://` et ne fonctionnent donc pas. Utilisez `both` pour cela.
+HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique lui-même (mode `http`, `both` ou `https` ; `both` par défaut). Huit langues. Rôles : administrateur (tout) et lecteur (lecture). Les mauvais mots de passe sont freinés et les requêtes de réseaux non autorisés (`admin_sources`) refusées. En mode `https`, le HTTP en clair ne fait que rediriger : aucune route qui demande un jeton ou une clé n'y répond, et si le serveur HTTPS ne peut pas démarrer, le panneau reste en HTTP pour être réparé tandis que les routes des programmes restent fermées. Un programme qui ne parle que HTTP, dont EH3D-SERVER, ne peut plus lire l'état ni les mesures. ONVIF et la photo sont annoncés en `https://` avec le certificat du nœud, que beaucoup de lecteurs refusent. Utilisez `both` pour cela. La vidéo RTSP n'est pas du HTTP et ne change pas.
 
 | Page | Signification |
 |---|---|
@@ -56,7 +56,7 @@ HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique
 
 `/api/status` répond toujours. Les autres demandent le jeton en `Authorization: Bearer` (`?token=` n'est lu qu'avec `aux_token_in_query` activé, désactivé d'usine : une adresse peut finir dans des journaux). Détails dans CONTRACT.md.
 
-**Mise à jour envoyée par EH3D-SERVER** (désactivée d'usine) : `GET /api/v1/server-update` et `POST /api/v1/server-update/image`, sans connexion. Chaque requête porte une preuve faite avec la clé de ce nœud et un nonce à usage unique. L'image n'est installée qu'avec la signature des versions publiées, pour cette carte et plus récente, et elle est refusée tant que la broche tourne ou que la sortie de protection est maintenue. En mode HTTPS, ces deux routes répondent aussi en HTTP tant que le réglage est activé. Testé sur ordinateur uniquement.
+**Mise à jour envoyée par EH3D-SERVER** (désactivée d'usine) : `GET /api/v1/server-update` et `POST /api/v1/server-update/image`, sans connexion. Chaque requête porte une preuve faite avec la clé de ce nœud et un nonce à usage unique. L'image n'est installée qu'avec la signature des versions publiées, pour cette carte et plus récente, et elle est refusée tant que la broche tourne ou que la sortie de protection est maintenue. En mode `https`, ces deux routes ne répondent qu'en HTTPS : enregistrez le nœud dans EH3D-SERVER avec le schéma `https` et confirmez l'empreinte de son certificat. Testé sur ordinateur uniquement.
 
 | Requête | Signification |
 |---|---|

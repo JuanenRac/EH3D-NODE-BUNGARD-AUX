@@ -37,7 +37,7 @@ BOOT 8 s lang in den ersten 30 s nach dem Einschalten halten löscht Einstellung
 
 ## Web-Oberfläche
 
-HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus `http`, `both` oder `https`; Vorgabe `both`). Acht Sprachen. Rollen: Administrator (alles) und Betrachter (nur lesen). Falsche Passwörter werden gebremst, Anfragen aus nicht erlaubten Netzen (`admin_sources`) abgelehnt. Im Modus `https` leitet unverschlüsseltes HTTP nur um (außer den zwei Routen der Aktualisierung durch EH3D-SERVER): Ein Programm, das nur HTTP spricht, auch EH3D-SERVER, kann Zustand und Messwerte nicht mehr lesen, und ONVIF und das Foto werden weiter als `http://` angekündigt, funktionieren also nicht. Dafür `both` verwenden.
+HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus `http`, `both` oder `https`; Vorgabe `both`). Acht Sprachen. Rollen: Administrator (alles) und Betrachter (nur lesen). Falsche Passwörter werden gebremst, Anfragen aus nicht erlaubten Netzen (`admin_sources`) abgelehnt. Im Modus `https` leitet unverschlüsseltes HTTP nur um: Keine Route, die ein Token oder einen Schlüssel verlangt, antwortet darüber, und wenn der HTTPS-Server nicht starten kann, bleibt die Oberfläche zur Reparatur auf HTTP, die Routen der Programme bleiben aber geschlossen. Ein Programm, das nur HTTP spricht, auch EH3D-SERVER, kann Zustand und Messwerte nicht mehr lesen. ONVIF und das Foto werden als `https://` mit dem eigenen Zertifikat des Knotens angekündigt, das viele Betrachter ablehnen. Dafür `both` verwenden. Das RTSP-Video ist kein HTTP und ändert sich nicht.
 
 | Seite | Bedeutung |
 |---|---|
@@ -56,7 +56,7 @@ HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus 
 
 `/api/status` antwortet immer. Sonst ist das Token als `Authorization: Bearer` nötig (`?token=` wird nur mit eingeschaltetem `aux_token_in_query` gelesen, ab Werk aus: eine Adresse kann in Protokollen landen). Einzelheiten in CONTRACT.md.
 
-**Von EH3D-SERVER gesendetes Update** (ab Werk aus): `GET /api/v1/server-update` und `POST /api/v1/server-update/image`, ohne Anmeldung. Jede Anfrage trägt einen Nachweis mit dem Schlüssel dieses Knotens und einer einmal gültigen Nonce. Das Abbild wird nur mit der Signatur der Releases, für diese Platine und wenn neuer installiert, und abgelehnt, solange die Spindel dreht oder der Schutzausgang gehalten wird. Im HTTPS-Modus antworten diese zwei Routen auch über HTTP, solange die Einstellung an ist. Nur auf einem Rechner getestet.
+**Von EH3D-SERVER gesendetes Update** (ab Werk aus): `GET /api/v1/server-update` und `POST /api/v1/server-update/image`, ohne Anmeldung. Jede Anfrage trägt einen Nachweis mit dem Schlüssel dieses Knotens und einer einmal gültigen Nonce. Das Abbild wird nur mit der Signatur der Releases, für diese Platine und wenn neuer installiert, und abgelehnt, solange die Spindel dreht oder der Schutzausgang gehalten wird. Im Modus `https` antworten diese zwei Routen nur über HTTPS: Den Knoten in EH3D-SERVER mit dem Schema `https` eintragen und den Fingerabdruck seines Zertifikats bestätigen. Nur auf einem Rechner getestet.
 
 | Anfrage | Bedeutung |
 |---|---|

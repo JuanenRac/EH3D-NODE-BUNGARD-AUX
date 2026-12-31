@@ -37,7 +37,7 @@ Tenere premuto BOOT per 8 s entro i primi 30 s dall'accensione cancella impostaz
 
 ## Pannello web
 
-HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo `http`, `both` o `https`; predefinito `both`). Otto lingue. Ruoli: amministratore (tutto) e lettore (solo lettura). Le password errate vengono rallentate e le richieste da reti non consentite (`admin_sources`) rifiutate. Nel modo `https` l'HTTP in chiaro reindirizza soltanto (tranne le due rotte di aggiornamento di EH3D-SERVER): un programma che parla solo HTTP, EH3D-SERVER compreso, non può più leggere lo stato né le misure, e ONVIF e la foto restano annunciati come `http://`, quindi non funzionano. Per questi usa `both`.
+HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo `http`, `both` o `https`; predefinito `both`). Otto lingue. Ruoli: amministratore (tutto) e lettore (solo lettura). Le password errate vengono rallentate e le richieste da reti non consentite (`admin_sources`) rifiutate. Nel modo `https` l'HTTP in chiaro reindirizza soltanto: nessuna rotta che chiede un token o una chiave vi risponde, e se il server HTTPS non può avviarsi il pannello resta in HTTP per essere riparato mentre le rotte dei programmi restano chiuse. Un programma che parla solo HTTP, EH3D-SERVER compreso, non può più leggere lo stato né le misure. ONVIF e la foto sono annunciati come `https://` con il certificato del nodo, che molti lettori rifiutano. Per questi usa `both`. Il video RTSP non è HTTP e non cambia.
 
 | Pagina | Significato |
 |---|---|
@@ -56,7 +56,7 @@ HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo
 
 `/api/status` risponde sempre. Le altre richiedono il token come `Authorization: Bearer` (`?token=` viene letto solo con `aux_token_in_query` attivo, disattivato di fabbrica: un indirizzo può finire nei registri). Dettagli in CONTRACT.md.
 
-**Aggiornamento inviato da EH3D-SERVER** (disattivato di fabbrica): `GET /api/v1/server-update` e `POST /api/v1/server-update/image`, senza accesso. Ogni richiesta porta una prova fatta con la chiave di questo nodo e un nonce monouso. L'immagine viene installata solo con la firma delle release, per questa scheda e più nuova, e viene rifiutata mentre il mandrino gira o l'uscita di protezione è trattenuta. In modalità HTTPS queste due rotte rispondono anche in HTTP finché l'impostazione è attiva. Provato solo su un computer.
+**Aggiornamento inviato da EH3D-SERVER** (disattivato di fabbrica): `GET /api/v1/server-update` e `POST /api/v1/server-update/image`, senza accesso. Ogni richiesta porta una prova fatta con la chiave di questo nodo e un nonce monouso. L'immagine viene installata solo con la firma delle release, per questa scheda e più nuova, e viene rifiutata mentre il mandrino gira o l'uscita di protezione è trattenuta. Nel modo `https` queste due rotte rispondono solo in HTTPS: registra il nodo in EH3D-SERVER con lo schema `https` e conferma l'impronta del suo certificato. Provato solo su un computer.
 
 | Richiesta | Significato |
 |---|---|

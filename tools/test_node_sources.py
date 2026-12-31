@@ -86,6 +86,30 @@ class VideoClientsThatVanish(unittest.TestCase):
         sending = stream.split("auto packets = bungard_aux::rtp_jpeg_packets(", 1)[1]
         self.assertLess(sending.index("esp_camera_fb_return(fb);"), sending.index("for (const auto& p : packets)"))
 
+class HttpsOnlyMode(unittest.TestCase):
+    """In https mode no route of a program that asks for a token or a key answers over plain HTTP."""
+
+    def test_the_plain_port_only_redirects(self):
+        web = read("main/web_server.cpp")
+        body = web.split("esp_err_t redirect_handler(httpd_req_t* r) {", 1)[1].split("\n}", 1)[0]
+        self.assertNotIn("api_handler", body)
+        self.assertNotIn("plain_http_serves", body)
+
+    def test_without_the_https_server_the_routes_of_programs_stay_closed(self):
+        web = read("main/web_server.cpp")
+        self.assertIn("if (programs) head::register_routes(server);", web)
+        self.assertIn("register_handlers(g_server, redirect && tls_ok, !redirect);", web)
+        api = web.split("esp_err_t api_handler(httpd_req_t* r) {", 1)[1].split("\n}", 1)[0]
+        refusal = api.index('"https_required"')
+        self.assertIn("webpolicy::http_redirects(g_started_with.web) && !is_tls(r)", api[:refusal])
+        self.assertLess(refusal, api.index("return get_server_update(r);"))
+        self.assertLess(refusal, api.index("return post_server_update(r);"))
+
+    def test_onvif_is_told_to_give_https_addresses(self):
+        stream = read("main/stream.cpp")
+        self.assertIn('eh3d::web::tls_status().mode == "https"', stream)
+        self.assertIn("eh3d::webpolicy::kHttpsPort", stream)
+
 
 if __name__ == "__main__":
     unittest.main()

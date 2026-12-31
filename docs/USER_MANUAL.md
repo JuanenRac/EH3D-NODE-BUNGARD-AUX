@@ -37,7 +37,7 @@ Holding BOOT for 8 s within the first 30 s after power-up erases settings and us
 
 ## Web panel
 
-HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (mode `http`, `both` or `https`; `both` by default). Eight languages. Roles: administrator (everything) and viewer (reads). Wrong passwords are slowed down, and requests from outside the allowed networks (`admin_sources`) are refused. In `https` mode plain HTTP only redirects (the two routes of the EH3D-SERVER update apart): a program that speaks HTTP alone, EH3D-SERVER among them, can no longer read the state or the measures, and ONVIF and the snapshot are still announced as `http://`, so they do not work. Use `both` for those.
+HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (mode `http`, `both` or `https`; `both` by default). Eight languages. Roles: administrator (everything) and viewer (reads). Wrong passwords are slowed down, and requests from outside the allowed networks (`admin_sources`) are refused. In `https` mode plain HTTP only redirects: no route that asks for a token or a key answers over it, and if the HTTPS server cannot start, the panel stays on plain HTTP to be repaired while the routes of the programs stay closed. A program that speaks HTTP alone, EH3D-SERVER among them, can no longer read the state or the measures. ONVIF and the snapshot are announced as `https://` with the node's own certificate, which many viewers refuse. Use `both` for those. The RTSP video is not HTTP and does not change.
 
 | Page | Meaning |
 |---|---|
@@ -56,7 +56,7 @@ HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (m
 
 `/api/status` is always answered. The other requests need the token as `Authorization: Bearer` (`?token=` is read only with `aux_token_in_query` on, off from the factory: an address may end up in logs). Details in CONTRACT.md.
 
-**Update sent by EH3D-SERVER** (off from the factory): `GET /api/v1/server-update` and `POST /api/v1/server-update/image`, with no sign-in. Each request carries a proof made with the key of this node and a single-use nonce. The image is installed only with the signature of the releases, for this board and newer, and it is refused while the spindle turns or the protect output is held. In HTTPS mode these two routes also answer on plain HTTP while the setting is on. Tested on a computer only.
+**Update sent by EH3D-SERVER** (off from the factory): `GET /api/v1/server-update` and `POST /api/v1/server-update/image`, with no sign-in. Each request carries a proof made with the key of this node and a single-use nonce. The image is installed only with the signature of the releases, for this board and newer, and it is refused while the spindle turns or the protect output is held. In `https` mode these two routes answer over HTTPS only: register the node in EH3D-SERVER with the scheme `https` and confirm the fingerprint of its certificate. Tested on a computer only.
 
 | Request | Meaning |
 |---|---|

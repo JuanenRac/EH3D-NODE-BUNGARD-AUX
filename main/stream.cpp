@@ -31,6 +31,7 @@
 #include "../core/rtp_jpeg.hpp"
 #include "../core/rtsp.hpp"
 #include "../core/rtsp_session.hpp"
+#include "../core/web_policy.hpp"
 #include "network.hpp"
 #include "web_server.hpp"
 
@@ -96,6 +97,11 @@ bungard_aux::OnvifConfig onvif_config() {
     bungard_aux::OnvifConfig c;
     c.ip = own_ip();
     c.http_port = cfg.port;
+    // in the https only mode plain HTTP only redirects: viewers are told the addresses over HTTPS
+    if (eh3d::web::tls_status().mode == "https") {
+        c.https = true;
+        c.http_port = eh3d::webpolicy::kHttpsPort;
+    }
     c.rtsp_port = cfg.rtsp_port;
     c.name = cfg.name;
     c.user = cfg.stream_user;

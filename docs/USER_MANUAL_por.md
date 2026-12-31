@@ -37,7 +37,7 @@ Manter BOOT 8 s nos primeiros 30 s após ligar apaga definições e utilizadores
 
 ## Painel web
 
-HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo `http`, `both` ou `https`; por predefinição `both`). Oito idiomas. Funções: administrador (tudo) e leitor (só lê). Palavras-passe erradas são travadas e pedidos de redes não permitidas (`admin_sources`) são recusados. No modo `https` o HTTP simples só redireciona (exceto as duas rotas de atualização do EH3D-SERVER): um programa que só fala HTTP, incluindo o EH3D-SERVER, já não consegue ler o estado nem as medidas, e o ONVIF e a fotografia continuam anunciados como `http://`, por isso não funcionam. Para isso use `both`.
+HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo `http`, `both` ou `https`; por predefinição `both`). Oito idiomas. Funções: administrador (tudo) e leitor (só lê). Palavras-passe erradas são travadas e pedidos de redes não permitidas (`admin_sources`) são recusados. No modo `https` o HTTP simples só redireciona: nenhuma rota que peça um token ou uma chave responde por ele, e se o servidor HTTPS não puder arrancar, o painel continua em HTTP para ser reparado mas as rotas dos programas ficam fechadas. Um programa que só fala HTTP, incluindo o EH3D-SERVER, já não consegue ler o estado nem as medidas. O ONVIF e a fotografia são anunciados como `https://` com o certificado do próprio nó, que muitos visualizadores recusam. Para isso use `both`. O vídeo RTSP não é HTTP e não muda.
 
 | Página | Significado |
 |---|---|
@@ -56,7 +56,7 @@ HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo
 
 `/api/status` responde sempre. Os outros exigem o token como `Authorization: Bearer` (`?token=` só é lido com `aux_token_in_query` ligado, desligado de fábrica: um endereço pode ficar em registos). Detalhes em CONTRACT.md.
 
-**Atualização enviada pelo EH3D-SERVER** (desligada de fábrica): `GET /api/v1/server-update` e `POST /api/v1/server-update/image`, sem iniciar sessão. Cada pedido leva uma prova feita com a chave deste nó e um número de utilização única. A imagem só é instalada com a assinatura das versões publicadas, para esta placa e mais recente, e é recusada enquanto o fuso roda ou a saída de proteção está retida. No modo HTTPS estas duas rotas respondem também por HTTP enquanto a definição estiver ligada. Testado apenas num computador.
+**Atualização enviada pelo EH3D-SERVER** (desligada de fábrica): `GET /api/v1/server-update` e `POST /api/v1/server-update/image`, sem iniciar sessão. Cada pedido leva uma prova feita com a chave deste nó e um número de utilização única. A imagem só é instalada com a assinatura das versões publicadas, para esta placa e mais recente, e é recusada enquanto o fuso roda ou a saída de proteção está retida. No modo `https` estas duas rotas só respondem por HTTPS: registe o nó no EH3D-SERVER com o esquema `https` e confirme a impressão digital do seu certificado. Testado apenas num computador.
 
 | Pedido | Significado |
 |---|---|

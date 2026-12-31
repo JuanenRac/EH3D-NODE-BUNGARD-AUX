@@ -37,7 +37,7 @@
 
 ## 网页面板
 
-端口 80 为 HTTP，443 为 HTTPS，证书由节点自行生成（模式 `http`、`both`、`https`，默认 `both`）。支持八种语言。角色：管理员（全部）和查看者（只读）。错误密码会被减速，来自未允许网络（`admin_sources`）的请求会被拒绝。在 `https` 模式下，明文 HTTP 只做重定向（EH3D-SERVER 更新的两个路由除外）：只会 HTTP 的程序（包括 EH3D-SERVER）无法再读取状态和测量值，ONVIF 和快照仍以 `http://` 公布，因此无法使用。需要这些功能请使用 `both`。
+端口 80 为 HTTP，443 为 HTTPS，证书由节点自行生成（模式 `http`、`both`、`https`，默认 `both`）。支持八种语言。角色：管理员（全部）和查看者（只读）。错误密码会被减速，来自未允许网络（`admin_sources`）的请求会被拒绝。在 `https` 模式下，明文 HTTP 只做重定向：任何需要令牌或密钥的路由都不会通过它应答；如果 HTTPS 服务器无法启动，面板保留在 HTTP 上以便修复，但供程序使用的路由保持关闭。只会 HTTP 的程序（包括 EH3D-SERVER）无法再读取状态和测量值。ONVIF 和快照以使用节点自身证书的 `https://` 公布，许多播放器会拒绝该证书。需要这些功能请使用 `both`。RTSP 视频不是 HTTP，不受影响。
 
 | 页面 | 含义 |
 |---|---|
@@ -56,7 +56,7 @@
 
 `/api/status` 始终应答。其他请求需以 `Authorization: Bearer` 提供令牌（仅在开启 `aux_token_in_query` 时读取 `?token=`，出厂时关闭：地址可能进入日志）。详见 CONTRACT.md。
 
-**EH3D-SERVER 发送的更新**（出厂时关闭）：`GET /api/v1/server-update` 和 `POST /api/v1/server-update/image`，无需登录。每个请求都带有用本节点密钥和一次性随机数生成的证明。镜像只有带发布版本签名、适用于本板且版本更新时才会安装，主轴转动或保护输出被保持时会拒绝。在 HTTPS 模式下，只要该设置开启，这两个接口也通过 HTTP 应答。仅在计算机上测试过。
+**EH3D-SERVER 发送的更新**（出厂时关闭）：`GET /api/v1/server-update` 和 `POST /api/v1/server-update/image`，无需登录。每个请求都带有用本节点密钥和一次性随机数生成的证明。镜像只有带发布版本签名、适用于本板且版本更新时才会安装，主轴转动或保护输出被保持时会拒绝。在 `https` 模式下，这两个路由只通过 HTTPS 应答：请在 EH3D-SERVER 中以 `https` 方案登记节点，并确认其证书指纹。仅在计算机上测试过。
 
 | 请求 | 含义 |
 |---|---|

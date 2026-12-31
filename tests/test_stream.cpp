@@ -271,6 +271,12 @@ static void onvif() {
     CHECK(has(a.body, "<tt:Uri>rtsp://10.0.0.5:554/stream1</tt:Uri>"));
     a = onvif_handle(c, envelope("GetSnapshotUri", good), "");
     CHECK(has(a.body, "http://10.0.0.5:80/snapshot.jpg"));
+    // in the https only mode plain HTTP gives nothing: the addresses told are the ones over HTTPS
+    OnvifConfig secure = c;
+    secure.https = true;
+    secure.http_port = 443;
+    CHECK(device_url(secure) == "https://10.0.0.5:443/onvif/device_service" && media_url(secure) == "https://10.0.0.5:443/onvif/media_service" &&
+          snapshot_url(secure) == "https://10.0.0.5:443/snapshot.jpg");
     a = onvif_handle(c, envelope("GetVideoEncoderConfigurationOptions", good), "");
     CHECK(has(a.body, "<tt:Width>1600</tt:Width>") && has(a.body, "<tt:Width>160</tt:Width>") && has(a.body, "<tt:Max>30</tt:Max>"));
     a = onvif_handle(c, envelope("GetDeviceInformation", good), "");

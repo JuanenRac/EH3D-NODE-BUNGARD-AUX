@@ -1152,6 +1152,8 @@ esp_err_t api_handler(httpd_req_t* r) {
   // The panel is for the house (or a VPN into it): a request from another network is refused, except the public look at the node's identity. A port opened by mistake on the router
   // therefore does not let the Internet try passwords here.
   if (!(method == HTTP_GET && route == "session") && !adminsrc::allowed(source_of(r), store::settings().admin_sources)) return send_error(r, 403, "outside_network");
+  // In https mode the routes of the server update, which ask for the key of the node, never answer over plain HTTP, not even when the HTTPS server could not start.
+  if ((route == "server-update" || route == "server-update/image") && webpolicy::http_redirects(g_started_with.web) && !is_tls(r)) return send_error(r, 403, "https_required");
   if (method == HTTP_GET) {
     if (route == "session") return get_session(r);
     if (route == "server-update") return get_server_update(r);
@@ -1204,8 +1206,6 @@ esp_err_t page_handler(httpd_req_t* r) {
 
 // In https mode the plain-HTTP port only sends the browser to the same address over HTTPS.
 esp_err_t redirect_handler(httpd_req_t* r) {
-  // EH3D-SERVER talks plain HTTP only: with its setting on, its two routes are answered here too. They carry their own proof, never a password or a cookie.
-  if (server_update::plain_http_serves(r->uri, store::settings().head.server_update_enabled)) return api_handler(r);
   const std::string location = webpolicy::redirect_location(header(r, "Host"), r->uri);
   if (location.empty()) return send_error(r, 400, "bad_host");
   httpd_resp_set_status(r, "308 Permanent Redirect");
@@ -1214,8 +1214,8 @@ esp_err_t redirect_handler(httpd_req_t* r) {
   return httpd_resp_send(r, nullptr, 0);
 }
 
-void register_handlers(httpd_handle_t server, bool redirect_only) {
-  if (!redirect_only) head::register_routes(server);   // the routes of the programs answer before the wildcard of the panel does
+void register_handlers(httpd_handle_t server, bool redirect_only, bool programs) {
+  if (programs) head::register_routes(server);   // the routes of the programs answer before the wildcard of the panel does
   const httpd_method_t methods[] = {HTTP_GET, HTTP_POST, HTTP_PUT, HTTP_DELETE};
   if (redirect_only) {
     for (httpd_method_t method : methods) {
@@ -1313,7 +1313,7 @@ bool start(const config::Settings& settings) {
       ssl.prvtkey_pem = reinterpret_cast<const uint8_t*>(g_material.key_pem.data());
       ssl.prvtkey_len = g_material.key_pem.size();
       if (httpd_ssl_start(&g_tls_server, &ssl) == ESP_OK) {
-        register_handlers(g_tls_server, false);
+        register_handlers(g_tls_server, false, true);
         tls_ok = true;
         ESP_LOGI(kTag, "the panel is also on port 443 (HTTPS), certificate SHA-256 %s", g_material.sha256.c_str());
       } else {
@@ -1332,7 +1332,8 @@ bool start(const config::Settings& settings) {
   config.send_wait_timeout = 10;
   config.uri_match_fn = httpd_uri_match_wildcard;
   if (httpd_start(&g_server, &config) != ESP_OK) { ESP_LOGE(kTag, "the web server could not be started"); return tls_ok; }
-  register_handlers(g_server, redirect && tls_ok);   // never a redirect to a server that is not there
+  // Never a redirect to a server that is not there: the panel then stays on plain HTTP to be repaired, but in https mode the routes of the programs stay closed.
+  register_handlers(g_server, redirect && tls_ok, !redirect);
   ESP_LOGI(kTag, "the panel is on port 80%s", redirect && tls_ok ? " (it sends the browser to HTTPS)" : "");
   return true;
 }

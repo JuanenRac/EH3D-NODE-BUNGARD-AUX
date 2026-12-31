@@ -4,6 +4,10 @@ The programs of the machine (the server, the desktop programs, the phones) read 
 
 Nothing in this page has been checked against a head on a machine: it is checked against the simulator.
 
+## HTTPS only
+
+With `web.mode = https` plain HTTP only redirects (`308`) to the same address over HTTPS: none of the requests of this page is answered in clear, with or without the token. A program has to speak HTTPS to the node and trust its own certificate by its SHA-256 fingerprint (`cert_sha256` in the settings of the panel). If the HTTPS server cannot start, port 80 serves the panel alone: these requests answer `404` and the two routes of the server update `403 https_required`.
+
 ## `GET /api/status`
 
 Always answered, with or without the token. One line of JSON; a program must ignore a key it does not know.
@@ -130,7 +134,7 @@ The verdict is `fail` when any code of severity `fail` is raised, `warn` when th
 
 ## Update sent by EH3D-SERVER
 
-Off from the factory: with `server_update_enabled` on and the key of this node in `server_update_key`, EH3D-SERVER sends a signed image (protocol `eh3d-node-update/1`, described in the server's `docs/NODE_UPDATE.md`). `GET /api/v1/server-update` says the product, the board, the version, whether it is enabled and a nonce that is good once and for a minute (four are kept). `POST /api/v1/server-update/image` carries the `.sig` and the image with an HMAC-SHA256 of the request made with the key (`core/server_update.hpp`). There is no sign-in; the limit of the panel to the home network applies. The proof is checked before a byte of flash is written; a wrong one is counted and braked like a wrong password, in a count of its own. It is refused while the setting is off or there is no key, while the spindle turns or the protect output is held by its latch (the answer is `machine_armed`), and while another image is being written. The image is then checked as an upload is, never with the bench setting, and its version must be the one announced. With HTTPS only for the panel, these two routes still answer on plain HTTP while the setting is on. Tested on a computer against a twin of the node; it has not run on a board.
+Off from the factory: with `server_update_enabled` on and the key of this node in `server_update_key`, EH3D-SERVER sends a signed image (protocol `eh3d-node-update/1`, described in the server's `docs/NODE_UPDATE.md`). `GET /api/v1/server-update` says the product, the board, the version, whether it is enabled and a nonce that is good once and for a minute (four are kept). `POST /api/v1/server-update/image` carries the `.sig` and the image with an HMAC-SHA256 of the request made with the key (`core/server_update.hpp`). There is no sign-in; the limit of the panel to the home network applies. The proof is checked before a byte of flash is written; a wrong one is counted and braked like a wrong password, in a count of its own. It is refused while the setting is off or there is no key, while the spindle turns or the protect output is held by its latch (the answer is `machine_armed`), and while another image is being written. The image is then checked as an upload is, never with the bench setting, and its version must be the one announced. With `web.mode = https` these two routes answer over HTTPS only, like every route of a program that asks for a token or a key: the server has to have the node registered with the scheme `https` and the fingerprint of its certificate confirmed. Tested on a computer against a twin of the node; it has not run on a board.
 
 ## The panel asks for the password again
 
