@@ -51,6 +51,14 @@ static void hashes() {
           "6629fae49393a05397450978507c4ef1");
 }
 
+// The address put in the ONVIF and RTSP answers: the one of the node on its network (cable or Wi-Fi), else the one of its own access point.
+static void stream_address() {
+    CHECK(stream_ip(true, "192.168.1.40", false) == "192.168.1.40");
+    CHECK(stream_ip(true, "192.168.1.40", true) == "192.168.1.40");
+    CHECK(stream_ip(false, "", true) == "192.168.4.1");
+    CHECK(stream_ip(false, "", false) == "0.0.0.0");
+}
+
 static void request_parsing() {
     RtspRequest r;
     CHECK(parse_rtsp_request("DESCRIBE rtsp://10.0.0.5:554/stream1 RTSP/1.0\r\nCSeq: 3\r\nAccept: application/sdp\r\nUser-Agent: VLC\r\n\r\n", r));
@@ -542,6 +550,7 @@ int main() {
     only_the_mapped_form_of_ipv6_is_an_ipv4_source();
     the_routes_of_the_programs_filter_the_source_and_brake_wrong_tokens();
     hashes();
+    stream_address();
     request_parsing();
     rtsp_flow();
     rtp_payload();
