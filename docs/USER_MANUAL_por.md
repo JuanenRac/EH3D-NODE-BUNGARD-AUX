@@ -12,7 +12,7 @@ Estado: regras testadas num computador, o firmware compila. **Nunca foi gravado 
 
 **Todos os pinos e ligações seguintes são os que o código define. Nenhum foi verificado numa placa real: considere-os por confirmar e verifique-os com o esquema da placa e um multímetro.**
 
-Os valores da câmara e do W5500 são os da Waveshare ESP32-S3-ETH. Todos os pinos de sensores e saídas valem `-1` (sem ligação) até os definir em `idf.py menuconfig` (menu `EH3D Bungard AUX`).
+Os valores da câmara e do W5500 são os da Waveshare ESP32-S3-ETH. Todos os pinos de sensores e saídas valem `-1` (sem ligação) até os definir no painel (página da cabeça, «Pinos da cabeça»); os pinos ficam guardados no nó, sobrevivem a uma atualização e aplicam-se após reiniciar. Uma imagem compilada por si pode partir dos pinos de `idf.py menuconfig` (menu `EH3D Bungard AUX`).
 
 | Peça | Ligação | Significado |
 |---|---|---|

@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <string>
 extern "C" {
 #include "driver/gpio.h"
 #include "esp_app_desc.h"
@@ -118,6 +119,11 @@ extern "C" void app_main() {
   eh3d::memory::install_tls_allocator();   // TLS memory: the external RAM, and the internal one where a board has none
   eh3d::memory::start_monitor();           // the log says the state of the memory every minute
   eh3d::store::init();
+  // Settings stored by an image that took the pins from its build carry none: they are written now, so that an update to another image keeps them.
+  std::string stored;
+  if (eh3d::store::settings_are_stored() && eh3d::store::blob_read("config", stored) && stored.find("\"protect_gpio\"") == std::string::npos) {
+    if (!eh3d::store::save_settings(eh3d::store::settings())) ESP_LOGE(kTag, "the pins could not be stored: an image built for other wiring would not keep them");
+  }
   ESP_ERROR_CHECK(esp_event_loop_create_default());
   const eh3d::config::Settings settings = eh3d::store::settings();
   const bool setup = eh3d::store::users_empty();

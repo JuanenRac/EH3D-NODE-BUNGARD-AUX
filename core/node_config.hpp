@@ -103,6 +103,8 @@ inline Problems validate(const Settings& s) {
 
 // The members of the `head` object (the caller opens the object). `secrets`: true writes the token and the password of the stream (for flash storage); false replaces them with `_set` flags.
 inline void head_write(json::Writer& w, const bungard_aux::Settings& h, bool secrets) {
+  w.field("rpm_gpio", h.rpm_gpio).field("rpm_analog_gpio", h.rpm_analog_gpio).field("protect_gpio", h.protect_gpio).field("light_gpio", h.light_gpio)
+      .field("i2c_sda_gpio", h.i2c_sda_gpio).field("i2c_scl_gpio", h.i2c_scl_gpio).field("onewire_gpio", h.onewire_gpio).field("ntc_gpio", h.ntc_gpio);
   w.field("camera_enabled", h.camera_enabled).field("camera_model", bungard_aux::model_text(h.camera_model)).field("camera_width", static_cast<int>(h.camera_width))
       .field("camera_height", static_cast<int>(h.camera_height)).field("camera_quality", static_cast<int>(h.camera_quality)).field("camera_fps_max", static_cast<int>(h.camera_fps_max));
   w.field("camera_hmirror", h.camera_hmirror).field("camera_vflip", h.camera_vflip).field("camera_brightness", h.camera_brightness).field("camera_contrast", h.camera_contrast)

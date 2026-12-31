@@ -23,6 +23,12 @@
 
 namespace bungard_aux {
 
+// The address a viewer is told: the node's address on its network (cable or Wi-Fi), else the one of its own access point.
+inline std::string stream_ip(bool has_ip, const std::string& ip, bool ap_active) {
+    if (has_ip && !ip.empty()) return ip;
+    return ap_active ? "192.168.4.1" : "0.0.0.0";
+}
+
 struct OnvifConfig {
     std::string ip = "0.0.0.0";   // the address of the node
     int http_port = 80;           // where the SOAP services answer

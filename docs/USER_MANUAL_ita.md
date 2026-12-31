@@ -12,7 +12,7 @@ Stato: regole provate al computer, il firmware si compila. **Mai scritto o esegu
 
 **Tutti i pin e i collegamenti seguenti sono quelli definiti dal codice. Nessuno è stato verificato su una scheda reale: considerarli non confermati e controllarli con lo schema della scheda e un multimetro.**
 
-I valori di telecamera e W5500 sono quelli della Waveshare ESP32-S3-ETH. Tutti i pin di sensori e uscite valgono `-1` (non cablati) finché non li si imposta in `idf.py menuconfig` (menu `EH3D Bungard AUX`).
+I valori di telecamera e W5500 sono quelli della Waveshare ESP32-S3-ETH. Tutti i pin di sensori e uscite valgono `-1` (non cablati) finché non li si imposta nel pannello (pagina della testa, «Pin della testa»); i pin restano nel nodo, sopravvivono a un aggiornamento e valgono dopo un riavvio. Un'immagine compilata da sé può partire dai pin di `idf.py menuconfig` (menu `EH3D Bungard AUX`).
 
 | Parte | Collegamento | Significato |
 |---|---|---|

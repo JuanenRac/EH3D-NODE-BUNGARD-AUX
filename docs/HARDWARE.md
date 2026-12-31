@@ -1,6 +1,6 @@
 # Hardware notes
 
-EH3D-NODE-BUNGARD-AUX is written for an ESP32-S3 board with a wired network port (a W5500 over SPI) and a camera connector, mounted on the drill head. Nothing here has been wired or run; every pin is a setting of `idf.py menuconfig` (`EH3D Bungard AUX`) and must be checked against the schematic of the board you use.
+EH3D-NODE-BUNGARD-AUX is written for an ESP32-S3 board with a wired network port (a W5500 over SPI) and a camera connector, mounted on the drill head. Nothing here has been wired or run; every pin of a sensor or output is a setting of the node (Head page of the panel; `idf.py menuconfig`, `EH3D Bungard AUX`, only gives the value a new node starts with) and must be checked against the schematic of the board you use.
 
 | Part | How it connects | Notes |
 |---|---|---|

@@ -45,6 +45,7 @@ portMUX_TYPE ring_lock = portMUX_INITIALIZER_UNLOCKED;
 bungard_aux::RpmMeter* meter = nullptr;
 std::mutex meter_lock;  // the meter is fed and read by one task at a time (the watch of the spindle and the status of the panel both ask for the speed)
 std::uint32_t tail = 0;
+bungard_aux::Settings cfg;
 
 void push_pulse(std::uint64_t t_us) {
     portENTER_CRITICAL(&ring_lock);
@@ -52,7 +53,6 @@ void push_pulse(std::uint64_t t_us) {
     portEXIT_CRITICAL(&ring_lock);
 }
 
-#if CONFIG_AUX_RPM_ANALOG_GPIO >= 0
 // ---- the analogue output of the sensor: the ADC reads it at 20 kHz and a Schmitt trigger turns the signal into pulses
 constexpr int kAdcRate = 20000;  // samples a second (the ESP32-S3 takes 20 kHz to 83 kHz)
 constexpr int kAdcFrame = 400;   // bytes a read: 100 samples of 4 bytes, 5 ms
@@ -85,8 +85,8 @@ void rpm_adc_task(void*) {
 void rpm_adc_start() {
     adc_unit_t unit;
     adc_channel_t channel;
-    if (adc_oneshot_io_to_channel(CONFIG_AUX_RPM_ANALOG_GPIO, &unit, &channel) != ESP_OK || unit != ADC_UNIT_1) {
-        ESP_LOGE(TAG, "GPIO %d is not an input of ADC1: the analogue speed sensor is off", CONFIG_AUX_RPM_ANALOG_GPIO);
+    if (adc_oneshot_io_to_channel(cfg.rpm_analog_gpio, &unit, &channel) != ESP_OK || unit != ADC_UNIT_1) {
+        ESP_LOGE(TAG, "GPIO %d is not an input of ADC1: the analogue speed sensor is off", cfg.rpm_analog_gpio);
         return;
     }
     adc_continuous_handle_cfg_t handle_cfg = {};
@@ -114,31 +114,26 @@ void rpm_adc_start() {
     static bungard_aux::Schmitt trigger(static_cast<int>(cfg.rpm_threshold_hi_mv), static_cast<int>(cfg.rpm_threshold_lo_mv), cfg.rpm_auto_threshold);
     rpm_trigger = &trigger;
     xTaskCreate(rpm_adc_task, "rpm_adc", 4096, nullptr, 6, nullptr);
-    ESP_LOGI(TAG, "analogue speed sensor on GPIO %d at %d Hz", CONFIG_AUX_RPM_ANALOG_GPIO, kAdcRate);
+    ESP_LOGI(TAG, "analogue speed sensor on GPIO %d at %d Hz", cfg.rpm_analog_gpio, kAdcRate);
 }
-#endif
 
-#if CONFIG_AUX_RPM_GPIO >= 0
 void IRAM_ATTR on_pulse(void*) {
     portENTER_CRITICAL_ISR(&ring_lock);
     ring.push(static_cast<std::uint64_t>(esp_timer_get_time()));
     portEXIT_CRITICAL_ISR(&ring_lock);
 }
-#endif
-
-bungard_aux::Settings cfg;
 
 // ------------------------------------------------------------------------------------------------------------------------------ the shared I2C bus (laser and infrared thermometer)
 
 i2c_master_bus_handle_t bus = nullptr;
 
 bool bus_up() {
-#if CONFIG_AUX_I2C_SDA >= 0 && CONFIG_AUX_I2C_SCL >= 0
+    if (cfg.i2c_sda_gpio < 0 || cfg.i2c_scl_gpio < 0) return false;
     if (bus) return true;
     i2c_master_bus_config_t b = {};
     b.i2c_port = I2C_NUM_0;
-    b.sda_io_num = static_cast<gpio_num_t>(CONFIG_AUX_I2C_SDA);
-    b.scl_io_num = static_cast<gpio_num_t>(CONFIG_AUX_I2C_SCL);
+    b.sda_io_num = static_cast<gpio_num_t>(cfg.i2c_sda_gpio);
+    b.scl_io_num = static_cast<gpio_num_t>(cfg.i2c_scl_gpio);
     b.clk_source = I2C_CLK_SRC_DEFAULT;
     b.glitch_ignore_cnt = 7;
     b.flags.enable_internal_pullup = true;
@@ -148,9 +143,6 @@ bool bus_up() {
         return false;
     }
     return true;
-#else
-    return false;
-#endif
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------ the laser (VL53L1X)
@@ -231,13 +223,13 @@ bool laser_read_locked(bungard_aux::LaserReading& out, bool spads, uint32_t time
 
 // ------------------------------------------------------------------------------------------------------------------------------ one-wire (DS18B20)
 
-#if CONFIG_AUX_ONEWIRE_GPIO >= 0
 portMUX_TYPE wire_lock = portMUX_INITIALIZER_UNLOCKED;
-constexpr gpio_num_t kWire = static_cast<gpio_num_t>(CONFIG_AUX_ONEWIRE_GPIO);
+gpio_num_t kWire = GPIO_NUM_NC;  // set by wire_init, and only then is the wire used
 
 void wire_init() {
     gpio_config_t io = {};
-    io.pin_bit_mask = 1ULL << CONFIG_AUX_ONEWIRE_GPIO;
+    kWire = static_cast<gpio_num_t>(cfg.onewire_gpio);
+    io.pin_bit_mask = 1ULL << cfg.onewire_gpio;
     io.mode = GPIO_MODE_INPUT_OUTPUT_OD;
     io.pull_up_en = GPIO_PULLUP_ENABLE;
     gpio_config(&io);
@@ -245,6 +237,7 @@ void wire_init() {
 }
 
 bool wire_reset() {
+    if (kWire == GPIO_NUM_NC) return false;
     portENTER_CRITICAL(&wire_lock);
     gpio_set_level(kWire, 0);
     esp_rom_delay_us(480);
@@ -345,19 +338,17 @@ bool ds18b20_read(double& celsius) {
     for (auto& b : pad) b = wire_read();
     return bungard_aux::thermometer_celsius(wire_rom, pad, celsius);
 }
-#endif
 
 // ------------------------------------------------------------------------------------------------------------------------------ the NTC on an analogue input
 
-#if CONFIG_AUX_NTC_GPIO >= 0
 adc_oneshot_unit_handle_t adc = nullptr;
 adc_cali_handle_t adc_cali = nullptr;
 adc_channel_t adc_channel = ADC_CHANNEL_0;
 
 void adc_init() {
     adc_unit_t unit;
-    if (adc_oneshot_io_to_channel(CONFIG_AUX_NTC_GPIO, &unit, &adc_channel) != ESP_OK) {
-        ESP_LOGE(TAG, "GPIO %d has no analogue input", CONFIG_AUX_NTC_GPIO);
+    if (adc_oneshot_io_to_channel(cfg.ntc_gpio, &unit, &adc_channel) != ESP_OK) {
+        ESP_LOGE(TAG, "GPIO %d has no analogue input", cfg.ntc_gpio);
         return;
     }
     adc_oneshot_unit_init_cfg_t u = {};
@@ -388,7 +379,6 @@ bool ntc_read(double& celsius) {
     if (!adc_cali || adc_cali_raw_to_voltage(adc_cali, static_cast<int>(sum / n), &mv) != ESP_OK) return false;
     return bungard_aux::ntc_celsius(mv / 1000.0, 3.3, cfg.ntc_series_ohm, cfg.ntc_r25_ohm, cfg.ntc_beta, celsius);
 }
-#endif
 
 // ------------------------------------------------------------------------------------------------------------------------------ the infrared thermometer (MLX90614)
 
@@ -419,35 +409,27 @@ void init(const bungard_aux::Settings& s) {
     static bungard_aux::RpmMeter m(s.rpm_pulses_per_rev, s.rpm_stale_ms);
     m.set_limit_rpm(s.rpm_max);
     meter = &m;
-#if CONFIG_AUX_RPM_ANALOG_GPIO >= 0
-    if (s.rpm_enabled && s.rpm_input == bungard_aux::RpmInput::Analog) rpm_adc_start();
-#endif
-#if CONFIG_AUX_RPM_GPIO >= 0
-    if (s.rpm_enabled && s.rpm_input == bungard_aux::RpmInput::Digital) {
+    if (s.rpm_enabled && s.rpm_input == bungard_aux::RpmInput::Analog && s.rpm_analog_gpio >= 0) rpm_adc_start();
+    if (s.rpm_enabled && s.rpm_input == bungard_aux::RpmInput::Digital && s.rpm_gpio >= 0) {
         gpio_config_t io = {};
-        io.pin_bit_mask = 1ULL << CONFIG_AUX_RPM_GPIO;
+        io.pin_bit_mask = 1ULL << s.rpm_gpio;
         io.mode = GPIO_MODE_INPUT;
         io.pull_up_en = GPIO_PULLUP_ENABLE;
         io.intr_type = (s.rpm_edge == bungard_aux::RpmEdge::Falling) ? GPIO_INTR_NEGEDGE : GPIO_INTR_POSEDGE;
         gpio_config(&io);
         gpio_install_isr_service(0);
-        gpio_isr_handler_add(static_cast<gpio_num_t>(CONFIG_AUX_RPM_GPIO), on_pulse, nullptr);
+        gpio_isr_handler_add(static_cast<gpio_num_t>(s.rpm_gpio), on_pulse, nullptr);
     }
-#endif
-#if CONFIG_AUX_PROTECT_GPIO >= 0
-    gpio_config_t out = {};
-    out.pin_bit_mask = 1ULL << CONFIG_AUX_PROTECT_GPIO;
-    out.mode = GPIO_MODE_OUTPUT;
-    gpio_config(&out);
-    gpio_set_level(static_cast<gpio_num_t>(CONFIG_AUX_PROTECT_GPIO), 0);  // low until the node has checked the spindle: the spindle cannot run before
-#endif
+    if (s.protect_gpio >= 0) {
+        gpio_config_t out = {};
+        out.pin_bit_mask = 1ULL << s.protect_gpio;
+        out.mode = GPIO_MODE_OUTPUT;
+        gpio_config(&out);
+        gpio_set_level(static_cast<gpio_num_t>(s.protect_gpio), 0);  // low until the node has checked the spindle: the spindle cannot run before
+    }
     laser_start();
-#if CONFIG_AUX_ONEWIRE_GPIO >= 0
-    if (s.temp_sensor == bungard_aux::TempSensor::Ds18b20) wire_init();
-#endif
-#if CONFIG_AUX_NTC_GPIO >= 0
-    if (s.temp_sensor == bungard_aux::TempSensor::Ntc) adc_init();
-#endif
+    if (s.temp_sensor == bungard_aux::TempSensor::Ds18b20 && s.onewire_gpio >= 0) wire_init();
+    if (s.temp_sensor == bungard_aux::TempSensor::Ntc && s.ntc_gpio >= 0) adc_init();
     if (s.temp_sensor == bungard_aux::TempSensor::Mlx90614) mlx_start();
     ESP_LOGI(TAG, "sensors ready (laser %s)", laser_up ? "up" : "not found");
 }
@@ -514,58 +496,38 @@ void rpm_diagnostics(std::string& quality, std::uint64_t& rejected, int& level_m
     level_mv = 0;
     threshold_hi_mv = 0;
     threshold_lo_mv = 0;
-#if CONFIG_AUX_RPM_ANALOG_GPIO >= 0
     if (cfg.rpm_input == bungard_aux::RpmInput::Analog && rpm_trigger) {
         level_mv = rpm_level_mv_now;
         threshold_hi_mv = rpm_th_hi_now;
         threshold_lo_mv = rpm_th_lo_now;
     }
-#endif
 }
 
 std::vector<std::string> temp_sensors_found() {
     std::vector<std::string> out;
-#if CONFIG_AUX_ONEWIRE_GPIO >= 0
     for (const auto& r : wire_roms) out.push_back(bungard_aux::rom_text(r));
-#endif
     return out;
 }
 
 std::string temp_sensor_used() {
-#if CONFIG_AUX_ONEWIRE_GPIO >= 0
     return wire_chosen ? bungard_aux::rom_text(wire_rom) : std::string();
-#else
-    return std::string();
-#endif
 }
 
 bool temp_sensor_ambiguous() {
-#if CONFIG_AUX_ONEWIRE_GPIO >= 0
     return wire_chosen && wire_guess;
-#else
-    return false;
-#endif
 }
 
 bool temperature_read(double& celsius) {
     switch (cfg.temp_sensor) {
-#if CONFIG_AUX_ONEWIRE_GPIO >= 0
         case bungard_aux::TempSensor::Ds18b20: return ds18b20_read(celsius);
-#endif
-#if CONFIG_AUX_NTC_GPIO >= 0
         case bungard_aux::TempSensor::Ntc: return ntc_read(celsius);
-#endif
         case bungard_aux::TempSensor::Mlx90614: return mlx_read(celsius);
         default: return false;
     }
 }
 
 void protect_set(bool open) {
-#if CONFIG_AUX_PROTECT_GPIO >= 0
-    gpio_set_level(static_cast<gpio_num_t>(CONFIG_AUX_PROTECT_GPIO), open ? 0 : 1);
-#else
-    (void)open;
-#endif
+    if (cfg.protect_gpio >= 0) gpio_set_level(static_cast<gpio_num_t>(cfg.protect_gpio), open ? 0 : 1);
 }
 
 }  // namespace sensors

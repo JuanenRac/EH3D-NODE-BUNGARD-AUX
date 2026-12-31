@@ -31,6 +31,7 @@
 #include "../core/rtp_jpeg.hpp"
 #include "../core/rtsp.hpp"
 #include "../core/rtsp_session.hpp"
+#include "network.hpp"
 #include "web_server.hpp"
 
 namespace stream {
@@ -65,12 +66,8 @@ std::int64_t snapshot_nonce_us = 0;
 std::string snapshot_nonce();
 
 std::string own_ip() {
-    esp_netif_t* n = esp_netif_get_handle_from_ifkey("ETH_DEF");
-    esp_netif_ip_info_t ip = {};
-    if (!n || esp_netif_get_ip_info(n, &ip) != ESP_OK) return "0.0.0.0";
-    char buf[16];
-    esp_ip4addr_ntoa(&ip.ip, buf, sizeof buf);
-    return buf;
+    const eh3d::network::Status n = eh3d::network::status();
+    return bungard_aux::stream_ip(n.has_ip, n.ip, n.ap_active);
 }
 
 std::string random_hex(int bytes) {
