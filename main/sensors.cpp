@@ -22,7 +22,9 @@
 #include "freertos/portmacro.h"
 #include "freertos/task.h"
 #include "sdkconfig.h"
+extern "C" {  // the header of the laser library is C and does not say so itself
 #include "vl53l1x.h"
+}
 
 #include <mutex>
 #include <string>

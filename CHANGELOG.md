@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- The firmware links again with the laser driver now that the pins of the head are settings.
+
 ### Changed
 
 - **The pins of the head are settings of the node (tested on a computer, not on a board):** speed sensor, protect output, ring of LEDs, laser I2C, DS18B20 and NTC pins are set on the Head page of the panel (`rpm_gpio`, `rpm_analog_gpio`, `protect_gpio`, `light_gpio`, `i2c_sda_gpio`, `i2c_scl_gpio`, `onewire_gpio`, `ntc_gpio`; -1: not wired), checked against the pins of the board and kept in flash; a change needs a restart. The menuconfig values are only what a node starts with while nothing is stored. A node that goes from an image you built with your own pins to an image built without them before it has started once with this version must be given the pins again.
