@@ -131,13 +131,15 @@ PUT  /api/v1/config head account
 | `AUX-L05` | info | 校正が許可されている。 |
 | `AUX-R01` | warn | 回転パルスにノイズ。 |
 | `AUX-R02` | fail | `rpm_max` 超過。 |
-| `AUX-R03` | fail | 回転指令中だが 0 rpm。 |
+| `AUX-R03` | fail | 回転指令中だが 0 rpm。シミュレーターのみ：ノードはスピンドルが指令されたかどうかを知りません。 |
+| `AUX-R04` | fail | 速度計測がオンなのにピンがありません。 |
 | `AUX-T01` | fail | 温度センサーが読めない。 |
 | `AUX-T02` | warn | スピンドルが温かい。 |
 | `AUX-T03` | fail | スピンドルが高温。 |
 | `AUX-T04` | warn | センサーが複数あり未選択（`temp_rom`）。 |
 | `AUX-P01` | warn | 保護出力が無効。 |
 | `AUX-P02` | warn | 保護出力が開いている。 |
+| `AUX-P03` | fail | 保護出力がオンなのにピンがありません。 |
 | `AUX-S01` | warn | LED リングが見つからない。 |
 | `AUX-S02` | warn | トークンなし。 |
 | `AUX-S03` | info | パスワードなしで RTSP/ONVIF が有効。 |

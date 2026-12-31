@@ -131,13 +131,15 @@ PUT  /api/v1/config head account
 | `AUX-L05` | info | 已允许校准。 |
 | `AUX-R01` | warn | 转速脉冲有噪声。 |
 | `AUX-R02` | fail | 超过 `rpm_max`。 |
-| `AUX-R03` | fail | 要求旋转但读数为 0 rpm。 |
+| `AUX-R03` | fail | 要求旋转但读数为 0 rpm。仅在模拟器中：节点不知道是否已下令主轴旋转。 |
+| `AUX-R04` | fail | 转速测量已开启但没有引脚。 |
 | `AUX-T01` | fail | 温度传感器无读数。 |
 | `AUX-T02` | warn | 主轴偏热。 |
 | `AUX-T03` | fail | 主轴过热。 |
 | `AUX-T04` | warn | 多个传感器但未选定（`temp_rom`）。 |
 | `AUX-P01` | warn | 保护输出被关闭。 |
 | `AUX-P02` | warn | 保护输出已断开。 |
+| `AUX-P03` | fail | 保护输出已开启但没有引脚。 |
 | `AUX-S01` | warn | 未找到 LED 环。 |
 | `AUX-S02` | warn | 无令牌。 |
 | `AUX-S03` | info | RTSP/ONVIF 开启但无密码。 |

@@ -131,13 +131,15 @@ Códigos de autocomprobación (en `selfcheck_codes`; el veredicto es `ok`, `warn
 | `AUX-L05` | info | Calibración permitida. |
 | `AUX-R01` | warn | Pulsos de velocidad con ruido. |
 | `AUX-R02` | fail | Por encima de `rpm_max`. |
-| `AUX-R03` | fail | Ordenado girar y lee 0 rpm. |
+| `AUX-R03` | fail | Ordenado girar y lee 0 rpm. Solo en el simulador: el nodo no sabe si se ha ordenado girar el husillo. |
+| `AUX-R04` | fail | Medida de velocidad activada sin pin. |
 | `AUX-T01` | fail | El sensor de temperatura no da lectura. |
 | `AUX-T02` | warn | Husillo templado. |
 | `AUX-T03` | fail | Husillo caliente. |
 | `AUX-T04` | warn | Varios sensores y ninguno elegido (`temp_rom`). |
 | `AUX-P01` | warn | Salida de protección desactivada. |
 | `AUX-P02` | warn | Salida de protección abierta. |
+| `AUX-P03` | fail | Salida de protección activada sin pin. |
 | `AUX-S01` | warn | Anillo de LED no encontrado. |
 | `AUX-S02` | warn | Sin token. |
 | `AUX-S03` | info | RTSP/ONVIF activos sin contraseña. |

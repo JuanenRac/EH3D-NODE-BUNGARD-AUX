@@ -48,12 +48,14 @@ inline const std::vector<Finding>& self_check_catalog() {
         {"AUX-R01", Severity::Warn, "the pulses of the speed sensor are noisy", "rpm_input"},
         {"AUX-R02", Severity::Fail, "the spindle turns faster than rpm_max", "rpm_max"},
         {"AUX-R03", Severity::Fail, "the spindle is ordered to turn and the speed sensor reads 0 rpm (stalled)", "rpm_input"},
+        {"AUX-R04", Severity::Fail, "the speed measurement is on and has no pin: it always reads 0 rpm", "rpm_gpio"},
         {"AUX-T01", Severity::Fail, "the temperature sensor is on and gives no reading", "temp_sensor"},
         {"AUX-T02", Severity::Warn, "the spindle is warm", "temp_warn_c"},
         {"AUX-T03", Severity::Fail, "the spindle is hot", "temp_critical_c"},
         {"AUX-T04", Severity::Warn, "several temperature sensors on the wire and none chosen", "temp_rom"},
         {"AUX-P01", Severity::Warn, "the protect output is switched off in the settings", "protect_output"},
         {"AUX-P02", Severity::Warn, "the protect output is open: the spindle must not run", ""},
+        {"AUX-P03", Severity::Fail, "the protect output is on and has no pin: nothing stops the spindle", "protect_gpio"},
         {"AUX-S01", Severity::Warn, "the ring of LEDs is switched on in the settings but was not found", "light_enabled"},
         {"AUX-S02", Severity::Warn, "the node has no token: it refuses every command that changes something", "token"},
         {"AUX-S03", Severity::Info, "RTSP or ONVIF is on and has no password: nobody is served", "stream_password"},
@@ -126,6 +128,7 @@ inline Report self_check(const Status& s, const Settings& cfg) {
         if (s.rpm_quality == "noisy") detail::raise(r, "AUX-R01");
         if (s.rpm > static_cast<double>(cfg.rpm_max)) detail::raise(r, "AUX-R02");
         if (s.spindle_ordered && s.rpm <= 0.0 && !grace) detail::raise(r, "AUX-R03");
+        if (s.rpm_unwired) detail::raise(r, "AUX-R04");
     }
 
     if (cfg.temp_sensor != TempSensor::None) {
@@ -137,6 +140,7 @@ inline Report self_check(const Status& s, const Settings& cfg) {
 
     if (!cfg.protect_output) detail::raise(r, "AUX-P01");
     else if (s.protect_open && !grace) detail::raise(r, "AUX-P02");
+    if (cfg.protect_output && s.protect_unwired) detail::raise(r, "AUX-P03");
 
     if (cfg.light_enabled && !s.light && !grace) detail::raise(r, "AUX-S01");
     if (cfg.token.empty()) detail::raise(r, "AUX-S02");

@@ -131,13 +131,15 @@ Códigos de autoverificação (em `selfcheck_codes`; o veredicto é `ok`, `warn`
 | `AUX-L05` | info | Calibração permitida. |
 | `AUX-R01` | warn | Impulsos com ruído. |
 | `AUX-R02` | fail | Acima de `rpm_max`. |
-| `AUX-R03` | fail | Mandada rodar mas lê 0 rpm. |
+| `AUX-R03` | fail | Mandada rodar mas lê 0 rpm. Só no simulador: o nó não sabe se o eixo-árvore foi mandado rodar. |
+| `AUX-R04` | fail | Medição de velocidade ligada sem pino. |
 | `AUX-T01` | fail | O sensor de temperatura não lê. |
 | `AUX-T02` | warn | Árvore morna. |
 | `AUX-T03` | fail | Árvore quente. |
 | `AUX-T04` | warn | Vários sensores e nenhum escolhido (`temp_rom`). |
 | `AUX-P01` | warn | Saída de proteção desativada. |
 | `AUX-P02` | warn | Saída de proteção aberta. |
+| `AUX-P03` | fail | Saída de proteção ligada sem pino. |
 | `AUX-S01` | warn | Anel de LED não encontrado. |
 | `AUX-S02` | warn | Sem token. |
 | `AUX-S03` | info | RTSP/ONVIF ligados sem palavra-passe. |

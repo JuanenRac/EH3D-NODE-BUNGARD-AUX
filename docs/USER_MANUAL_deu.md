@@ -131,13 +131,15 @@ Codes der Selbstprüfung (in `selfcheck_codes`; das Urteil ist `ok`, `warn` oder
 | `AUX-L05` | info | Kalibrierung erlaubt. |
 | `AUX-R01` | warn | Verrauschte Drehzahlimpulse. |
 | `AUX-R02` | fail | Über `rpm_max`. |
-| `AUX-R03` | fail | Lauf befohlen, aber 0 U/min. |
+| `AUX-R03` | fail | Lauf befohlen, aber 0 U/min. Nur im Simulator: Der Knoten weiß nicht, ob die Spindel angefordert wurde. |
+| `AUX-R04` | fail | Drehzahlmessung eingeschaltet ohne Pin. |
 | `AUX-T01` | fail | Temperatursensor liefert nichts. |
 | `AUX-T02` | warn | Spindel warm. |
 | `AUX-T03` | fail | Spindel heiß. |
 | `AUX-T04` | warn | Mehrere Sensoren, keiner gewählt (`temp_rom`). |
 | `AUX-P01` | warn | Schutzausgang abgeschaltet. |
 | `AUX-P02` | warn | Schutzausgang offen. |
+| `AUX-P03` | fail | Schutzausgang eingeschaltet ohne Pin. |
 | `AUX-S01` | warn | LED-Ring nicht gefunden. |
 | `AUX-S02` | warn | Kein Token. |
 | `AUX-S03` | info | RTSP/ONVIF an ohne Passwort. |

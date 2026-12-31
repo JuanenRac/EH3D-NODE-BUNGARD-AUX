@@ -102,13 +102,15 @@ The verdict is `fail` when any code of severity `fail` is raised, `warn` when th
 | `AUX-L05` | info | the calibration of the laser is allowed | `laser_calibration_enabled` |
 | `AUX-R01` | warn | the pulses of the speed sensor are noisy | `rpm_input` |
 | `AUX-R02` | fail | the spindle turns faster than `rpm_max` | `rpm_max` |
-| `AUX-R03` | fail | the spindle is ordered to turn and the speed sensor reads 0 rpm (stalled) | `rpm_input` |
+| `AUX-R03` | fail | the spindle is ordered to turn and the speed sensor reads 0 rpm (stalled); only the simulator raises it, the node has nothing that says the spindle was ordered | `rpm_input` |
+| `AUX-R04` | fail | the speed measurement is on and has no pin: it always reads 0 rpm | `rpm_gpio` |
 | `AUX-T01` | fail | the temperature sensor is on and gives no reading | `temp_sensor` |
 | `AUX-T02` | warn | the spindle is warm | `temp_warn_c` |
 | `AUX-T03` | fail | the spindle is hot | `temp_critical_c` |
 | `AUX-T04` | warn | several temperature sensors on the wire and none chosen | `temp_rom` |
 | `AUX-P01` | warn | the protect output is switched off in the settings | `protect_output` |
 | `AUX-P02` | warn | the protect output is open: the spindle must not run | |
+| `AUX-P03` | fail | the protect output is on and has no pin: nothing stops the spindle | `protect_gpio` |
 | `AUX-S01` | warn | the ring of LEDs is switched on in the settings but was not found | `light_enabled` |
 | `AUX-S02` | warn | the node has no token: it refuses every command that changes something | `token` |
 | `AUX-S03` | info | RTSP or ONVIF is on and has no password: nobody is served | `stream_password` |

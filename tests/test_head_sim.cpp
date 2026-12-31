@@ -73,11 +73,29 @@ static Settings secure() {  // a node that has its token and its stream password
   return s;
 }
 
+// A function switched on with no pin is said: the firmware tells the check, which then raises a fault.
+static void unwired_functions() {
+    Settings cfg;
+    cfg.protect_output = true;
+    cfg.rpm_enabled = true;
+    Status s;
+    s.uptime_s = 3600;
+    CHECK(!self_check(s, cfg).has("AUX-P03") && !self_check(s, cfg).has("AUX-R04"));
+    s.protect_unwired = true;
+    s.rpm_unwired = true;
+    const Report r = self_check(s, cfg);
+    CHECK(r.has("AUX-P03") && r.has("AUX-R04") && std::string(r.overall()) == "fail");
+    cfg.protect_output = false;
+    cfg.rpm_enabled = false;
+    CHECK(!self_check(s, cfg).has("AUX-P03") && !self_check(s, cfg).has("AUX-R04"));
+}
+
 static std::string codes_of(const HeadSim& sim) { return parsed(json_status(sim.status())).string_or("selfcheck_codes", "?"); }
 static std::string overall_of(const HeadSim& sim) { return parsed(json_status(sim.status())).string_or("selfcheck", "?"); }
 static bool has_code(const HeadSim& sim, const char* code) { return self_check(sim.status(), sim.settings()).has(code); }
 
 int main() {
+    unwired_functions();
   // ---- the contract page and the answers say the same ---------------------------------------------------------------------
   {
     HeadSim sim(secure());

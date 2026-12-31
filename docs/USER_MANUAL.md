@@ -131,13 +131,15 @@ Self-check codes (in `selfcheck_codes`; the verdict is `ok`, `warn` or `fail`):
 | `AUX-L05` | info | Calibration allowed. |
 | `AUX-R01` | warn | Noisy speed pulses. |
 | `AUX-R02` | fail | Above `rpm_max`. |
-| `AUX-R03` | fail | Ordered to turn but reads 0 rpm. |
+| `AUX-R03` | fail | Ordered to turn but reads 0 rpm. Only in the simulator: the node does not know whether the spindle was ordered. |
+| `AUX-R04` | fail | Speed measurement on with no pin. |
 | `AUX-T01` | fail | Temperature sensor gives no reading. |
 | `AUX-T02` | warn | Spindle warm. |
 | `AUX-T03` | fail | Spindle hot. |
 | `AUX-T04` | warn | Several sensors and none chosen (`temp_rom`). |
 | `AUX-P01` | warn | Protect output switched off. |
 | `AUX-P02` | warn | Protect output open. |
+| `AUX-P03` | fail | Protect output on with no pin. |
 | `AUX-S01` | warn | LED ring not found. |
 | `AUX-S02` | warn | No token. |
 | `AUX-S03` | info | RTSP/ONVIF on without password. |

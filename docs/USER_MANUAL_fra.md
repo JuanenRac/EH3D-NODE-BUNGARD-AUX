@@ -131,13 +131,15 @@ Codes d'auto-contrôle (dans `selfcheck_codes` ; le verdict est `ok`, `warn` ou 
 | `AUX-L05` | info | Étalonnage autorisé. |
 | `AUX-R01` | warn | Impulsions bruitées. |
 | `AUX-R02` | fail | Au-dessus de `rpm_max`. |
-| `AUX-R03` | fail | Marche ordonnée mais 0 tr/min. |
+| `AUX-R03` | fail | Marche ordonnée mais 0 tr/min. Seulement dans le simulateur : le nœud ne sait pas si la broche a été commandée. |
+| `AUX-R04` | fail | Mesure de vitesse activée sans broche GPIO. |
 | `AUX-T01` | fail | Le capteur de température ne lit pas. |
 | `AUX-T02` | warn | Broche tiède. |
 | `AUX-T03` | fail | Broche chaude. |
 | `AUX-T04` | warn | Plusieurs capteurs, aucun choisi (`temp_rom`). |
 | `AUX-P01` | warn | Sortie de protection désactivée. |
 | `AUX-P02` | warn | Sortie de protection ouverte. |
+| `AUX-P03` | fail | Sortie de protection activée sans broche GPIO. |
 | `AUX-S01` | warn | Anneau de LED introuvable. |
 | `AUX-S02` | warn | Pas de jeton. |
 | `AUX-S03` | info | RTSP/ONVIF actifs sans mot de passe. |

@@ -131,13 +131,15 @@ Codici di autodiagnosi (in `selfcheck_codes`; il verdetto è `ok`, `warn` o `fai
 | `AUX-L05` | info | Calibrazione consentita. |
 | `AUX-R01` | warn | Impulsi disturbati. |
 | `AUX-R02` | fail | Sopra `rpm_max`. |
-| `AUX-R03` | fail | Comandato a girare ma legge 0 giri. |
+| `AUX-R03` | fail | Comandato a girare ma legge 0 giri. Solo nel simulatore: il nodo non sa se il mandrino è stato comandato. |
+| `AUX-R04` | fail | Misura di velocità attiva senza pin. |
 | `AUX-T01` | fail | Il sensore di temperatura non legge. |
 | `AUX-T02` | warn | Mandrino tiepido. |
 | `AUX-T03` | fail | Mandrino caldo. |
 | `AUX-T04` | warn | Più sensori e nessuno scelto (`temp_rom`). |
 | `AUX-P01` | warn | Uscita di protezione disattivata. |
 | `AUX-P02` | warn | Uscita di protezione aperta. |
+| `AUX-P03` | fail | Uscita di protezione attiva senza pin. |
 | `AUX-S01` | warn | Anello LED non trovato. |
 | `AUX-S02` | warn | Nessun token. |
 | `AUX-S03` | info | RTSP/ONVIF attivi senza password. |

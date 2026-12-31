@@ -229,6 +229,8 @@ std::string live_json_now() {
         s.laser_last_status = bungard_aux::range_why_text(bungard_aux::range_why(last.status));
         s.laser_age_ms = age_ms;
     }
+    s.protect_unwired = settings.protect_output && settings.protect_gpio < 0;
+    s.rpm_unwired = settings.rpm_enabled && (settings.rpm_input == bungard_aux::RpmInput::Analog ? settings.rpm_analog_gpio : settings.rpm_gpio) < 0;
     bungard_aux::apply_self_check(s, settings);
     return bungard_aux::json_status(s);
 }

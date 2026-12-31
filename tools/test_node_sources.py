@@ -62,6 +62,15 @@ class RestartsAndTheSpindle(unittest.TestCase):
         self.assertRegex(web, r'head::update_blocked\(\)\) return \{409, "spindle_busy"\};\s+if \(esp_ota_set_boot_partition\(target_\)')
         self.assertRegex(read("main/github_update.cpp"), r"head::update_blocked\(\)[^\n]*\n\s+if \(esp_ota_set_boot_partition\(target\)")
 
+class UnwiredFunctions(unittest.TestCase):
+    def test_the_node_tells_the_check_which_functions_have_no_pin(self):
+        head = read("main/head.cpp")
+        self.assertLess(head.index("s.protect_unwired ="), head.index("apply_self_check(s, settings)"))
+        self.assertLess(head.index("s.rpm_unwired ="), head.index("apply_self_check(s, settings)"))
+
+    def test_the_hardware_note_does_not_say_the_spindle_was_seen(self):
+        self.assertNotIn("only after the node has seen the spindle", read("docs/HARDWARE.md"))
+
 
 if __name__ == "__main__":
     unittest.main()
