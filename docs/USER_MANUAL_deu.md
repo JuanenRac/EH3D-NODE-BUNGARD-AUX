@@ -37,7 +37,7 @@ BOOT 8 s lang in den ersten 30 s nach dem Einschalten halten löscht Einstellung
 
 ## Web-Oberfläche
 
-HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus `http`, `both` oder `https`; Vorgabe `both`). Acht Sprachen. Rollen: Administrator (alles) und Betrachter (nur lesen). Falsche Passwörter werden gebremst, Anfragen aus nicht erlaubten Netzen (`admin_sources`) abgelehnt.
+HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus `http`, `both` oder `https`; Vorgabe `both`). Acht Sprachen. Rollen: Administrator (alles) und Betrachter (nur lesen). Falsche Passwörter werden gebremst, Anfragen aus nicht erlaubten Netzen (`admin_sources`) abgelehnt. Im Modus `https` leitet unverschlüsseltes HTTP nur um (außer den zwei Routen der Aktualisierung durch EH3D-SERVER): Ein Programm, das nur HTTP spricht, auch EH3D-SERVER, kann Zustand und Messwerte nicht mehr lesen, und ONVIF und das Foto werden weiter als `http://` angekündigt, funktionieren also nicht. Dafür `both` verwenden.
 
 | Seite | Bedeutung |
 |---|---|

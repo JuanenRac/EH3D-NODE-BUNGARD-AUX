@@ -37,7 +37,7 @@ Tenere premuto BOOT per 8 s entro i primi 30 s dall'accensione cancella impostaz
 
 ## Pannello web
 
-HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo `http`, `both` o `https`; predefinito `both`). Otto lingue. Ruoli: amministratore (tutto) e lettore (solo lettura). Le password errate vengono rallentate e le richieste da reti non consentite (`admin_sources`) rifiutate.
+HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo `http`, `both` o `https`; predefinito `both`). Otto lingue. Ruoli: amministratore (tutto) e lettore (solo lettura). Le password errate vengono rallentate e le richieste da reti non consentite (`admin_sources`) rifiutate. Nel modo `https` l'HTTP in chiaro reindirizza soltanto (tranne le due rotte di aggiornamento di EH3D-SERVER): un programma che parla solo HTTP, EH3D-SERVER compreso, non può più leggere lo stato né le misure, e ONVIF e la foto restano annunciati come `http://`, quindi non funzionano. Per questi usa `both`.
 
 | Pagina | Significato |
 |---|---|

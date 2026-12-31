@@ -19,6 +19,7 @@ All notable changes to this project are documented here.
 - A protect output or a speed measurement switched on with no pin did nothing and was not said: the self-check now raises `AUX-P03` and `AUX-R04`. The documents say that `AUX-R03` (stalled) only comes out of the simulator, and that the output opens or closes without the node having seen the spindle turn.
 - The latch of the protect output was lost at a restart or a loss of power, so the output allowed the spindle again with nobody acknowledging it. The reason is now kept in the flash. A temperature sensor that has not given its first reading (5 s) no longer latches the output at every start (not tried on a board).
 - A video player that disappeared without saying goodbye kept one of the three places (and the UDP port of the picture) until the node restarted. The connection is now probed, a send it does not take ends it, a player by UDP that says nothing for one and a half times the announced 60 s is closed, the picture of the camera is given back before it is sent, and a paused session is no longer closed after 20 s (not tried on a board).
+- The manual now says what the `https` web mode leaves without an answer: programs that only speak HTTP, ONVIF and the snapshot.
 
 ## [0.2.0] - Pending changes of the auxiliary node
 

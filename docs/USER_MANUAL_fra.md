@@ -37,7 +37,7 @@ Tenir BOOT 8 s dans les 30 premières secondes après la mise sous tension effac
 
 ## Panneau web
 
-HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique lui-même (mode `http`, `both` ou `https` ; `both` par défaut). Huit langues. Rôles : administrateur (tout) et lecteur (lecture). Les mauvais mots de passe sont freinés et les requêtes de réseaux non autorisés (`admin_sources`) refusées.
+HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique lui-même (mode `http`, `both` ou `https` ; `both` par défaut). Huit langues. Rôles : administrateur (tout) et lecteur (lecture). Les mauvais mots de passe sont freinés et les requêtes de réseaux non autorisés (`admin_sources`) refusées. En mode `https`, le HTTP en clair ne fait que rediriger (sauf les deux routes de mise à jour d'EH3D-SERVER) : un programme qui ne parle que HTTP, dont EH3D-SERVER, ne peut plus lire l'état ni les mesures, et ONVIF et la photo restent annoncés en `http://` et ne fonctionnent donc pas. Utilisez `both` pour cela.
 
 | Page | Signification |
 |---|---|

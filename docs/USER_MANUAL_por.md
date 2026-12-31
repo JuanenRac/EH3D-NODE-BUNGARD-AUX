@@ -37,7 +37,7 @@ Manter BOOT 8 s nos primeiros 30 s após ligar apaga definições e utilizadores
 
 ## Painel web
 
-HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo `http`, `both` ou `https`; por predefinição `both`). Oito idiomas. Funções: administrador (tudo) e leitor (só lê). Palavras-passe erradas são travadas e pedidos de redes não permitidas (`admin_sources`) são recusados.
+HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo `http`, `both` ou `https`; por predefinição `both`). Oito idiomas. Funções: administrador (tudo) e leitor (só lê). Palavras-passe erradas são travadas e pedidos de redes não permitidas (`admin_sources`) são recusados. No modo `https` o HTTP simples só redireciona (exceto as duas rotas de atualização do EH3D-SERVER): um programa que só fala HTTP, incluindo o EH3D-SERVER, já não consegue ler o estado nem as medidas, e o ONVIF e a fotografia continuam anunciados como `http://`, por isso não funcionam. Para isso use `both`.
 
 | Página | Significado |
 |---|---|

@@ -37,7 +37,7 @@ Holding BOOT for 8 s within the first 30 s after power-up erases settings and us
 
 ## Web panel
 
-HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (mode `http`, `both` or `https`; `both` by default). Eight languages. Roles: administrator (everything) and viewer (reads). Wrong passwords are slowed down, and requests from outside the allowed networks (`admin_sources`) are refused.
+HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (mode `http`, `both` or `https`; `both` by default). Eight languages. Roles: administrator (everything) and viewer (reads). Wrong passwords are slowed down, and requests from outside the allowed networks (`admin_sources`) are refused. In `https` mode plain HTTP only redirects (the two routes of the EH3D-SERVER update apart): a program that speaks HTTP alone, EH3D-SERVER among them, can no longer read the state or the measures, and ONVIF and the snapshot are still announced as `http://`, so they do not work. Use `both` for those.
 
 | Page | Meaning |
 |---|---|

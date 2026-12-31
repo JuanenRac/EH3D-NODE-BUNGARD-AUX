@@ -37,7 +37,7 @@ Mantener BOOT 8 s dentro de los primeros 30 s tras encender borra ajustes y usua
 
 ## Panel web
 
-HTTP en el puerto 80 y HTTPS en el 443 con un certificado que el propio nodo genera (modo `http`, `both` o `https`; por defecto `both`). Ocho idiomas. Roles: administrador (todo) y lector (solo lee). Las contraseñas erróneas se frenan y se rechazan las peticiones desde redes no permitidas (`admin_sources`).
+HTTP en el puerto 80 y HTTPS en el 443 con un certificado que el propio nodo genera (modo `http`, `both` o `https`; por defecto `both`). Ocho idiomas. Roles: administrador (todo) y lector (solo lee). Las contraseñas erróneas se frenan y se rechazan las peticiones desde redes no permitidas (`admin_sources`). En el modo `https` el HTTP sin cifrar solo redirige (salvo las dos rutas de actualización de EH3D-SERVER): un programa que solo habla HTTP, EH3D-SERVER entre ellos, ya no puede leer el estado ni las medidas, y ONVIF y la foto se siguen anunciando como `http://`, así que no funcionan. Para eso usa `both`.
 
 | Página | Significado |
 |---|---|
