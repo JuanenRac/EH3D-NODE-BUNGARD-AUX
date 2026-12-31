@@ -12,7 +12,7 @@ Stand: Regeln am Rechner getestet, Firmware baut. **Nie auf eine Platine geschri
 
 **Alle folgenden Pins und Verbindungen sind die im Code festgelegten. Keine wurde an einer echten Platine geprüft: als unbestätigt behandeln und mit Schaltplan und Messgerät kontrollieren.**
 
-Vorgaben für Kamera und W5500 entsprechen dem Waveshare ESP32-S3-ETH. Alle Sensor- und Ausgangspins sind `-1` (nicht verdrahtet), bis Sie sie in `idf.py menuconfig` (Menü `EH3D Bungard AUX`) setzen.
+Vorgaben für Kamera und W5500 entsprechen dem Waveshare ESP32-S3-ETH. Alle Sensor- und Ausgangspins sind `-1` (nicht verdrahtet), bis Sie sie im Panel setzen (Seite des Kopfes, „Pins des Kopfes“); die Pins werden im Knoten gespeichert, bleiben bei einem Update erhalten und gelten nach einem Neustart. Ein selbst gebautes Image kann mit den Pins aus `idf.py menuconfig` (Menü `EH3D Bungard AUX`) starten.
 
 | Teil | Anschluss | Bedeutung |
 |---|---|---|

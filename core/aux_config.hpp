@@ -13,6 +13,36 @@
 #include <string>
 #include <vector>
 
+#if __has_include("sdkconfig.h")
+#include "sdkconfig.h"   // the pins an image was built with: only what a node starts with while nothing about them is stored
+#endif
+
+#ifndef CONFIG_AUX_RPM_GPIO
+#define CONFIG_AUX_RPM_GPIO (-1)
+#endif
+#ifndef CONFIG_AUX_RPM_ANALOG_GPIO
+#define CONFIG_AUX_RPM_ANALOG_GPIO (-1)
+#endif
+#ifndef CONFIG_AUX_PROTECT_GPIO
+#define CONFIG_AUX_PROTECT_GPIO (-1)
+#endif
+#ifndef CONFIG_AUX_LIGHT_GPIO
+#define CONFIG_AUX_LIGHT_GPIO (-1)
+#endif
+#ifndef CONFIG_AUX_I2C_SDA
+#define CONFIG_AUX_I2C_SDA (-1)
+#endif
+#ifndef CONFIG_AUX_I2C_SCL
+#define CONFIG_AUX_I2C_SCL (-1)
+#endif
+#ifndef CONFIG_AUX_ONEWIRE_GPIO
+#define CONFIG_AUX_ONEWIRE_GPIO (-1)
+#endif
+#ifndef CONFIG_AUX_NTC_GPIO
+#define CONFIG_AUX_NTC_GPIO (-1)
+#endif
+
+#include "board_s3.hpp"
 #include "camera.hpp"
 #include "laser_hw.hpp"
 #include "onewire.hpp"
@@ -67,6 +97,16 @@ struct Settings {
     std::string address;                    // static IPv4, empty: DHCP
     std::string token;                      // write-only: never shown, never logged; empty: the node refuses every command that changes something
     std::uint16_t port = 80;                // 1..65535
+
+    // the pins of the head, -1: not wired. Kept in flash, so that an update to an image built for no wiring keeps them; a change takes effect at the next start.
+    int rpm_gpio = CONFIG_AUX_RPM_GPIO;                // pulses of the spindle sensor
+    int rpm_analog_gpio = CONFIG_AUX_RPM_ANALOG_GPIO;  // analogue output of the sensor: an input of ADC1, GPIO 1..10
+    int protect_gpio = CONFIG_AUX_PROTECT_GPIO;        // the protect output
+    int light_gpio = CONFIG_AUX_LIGHT_GPIO;            // data line of the ring of LEDs
+    int i2c_sda_gpio = CONFIG_AUX_I2C_SDA;             // the laser and the infrared thermometer
+    int i2c_scl_gpio = CONFIG_AUX_I2C_SCL;
+    int onewire_gpio = CONFIG_AUX_ONEWIRE_GPIO;        // DS18B20
+    int ntc_gpio = CONFIG_AUX_NTC_GPIO;                // NTC thermistor: an analogue input, GPIO 1..20
 
     // the camera (MJPEG over HTTP)
     bool camera_enabled = true;
@@ -239,6 +279,18 @@ inline bool is_ipv4(const std::string& v) {
     return parts == 4;
 }
 
+/// The pins of a settings, in one place.
+inline std::vector<int> pins_of(const Settings& s) {
+    return {s.rpm_gpio, s.rpm_analog_gpio, s.protect_gpio, s.light_gpio, s.i2c_sda_gpio, s.i2c_scl_gpio, s.onewire_gpio, s.ntc_gpio};
+}
+
+inline bool a_pin_twice(const std::vector<int>& pins) {
+    for (std::size_t i = 0; i < pins.size(); ++i)
+        for (std::size_t j = i + 1; j < pins.size(); ++j)
+            if (pins[i] >= 0 && pins[i] == pins[j]) return true;
+    return false;
+}
+
 }  // namespace detail
 
 /// Reads a settings text on top of `base` (what the panel sends changes only what it names); every line that cannot be used is listed in `problems` and changes nothing.
@@ -288,7 +340,30 @@ inline Settings parse_settings_over(const Settings& base, const std::string& tex
             bad("a whole number in the range");
             return false;
         };
-        if (key == "name") {
+        // -1 (not wired) or a pin the board may give, inside [lo, hi]
+        auto pin = [&](int& out, int lo = eh3d::board::kFirstGpio, int hi = eh3d::board::kLastGpio) {
+            if (val == "-1") { out = -1; return; }
+            std::uint32_t g = 0;
+            if (detail::to_uint(val, static_cast<std::uint32_t>(lo), static_cast<std::uint32_t>(hi), g) && eh3d::board::assignable(static_cast<int>(g))) out = static_cast<int>(g);
+            else bad("-1 or a free pin of the board");
+        };
+        if (key == "rpm_gpio") {
+            pin(s.rpm_gpio);
+        } else if (key == "rpm_analog_gpio") {
+            pin(s.rpm_analog_gpio, 1, 10);
+        } else if (key == "protect_gpio") {
+            pin(s.protect_gpio);
+        } else if (key == "light_gpio") {
+            pin(s.light_gpio);
+        } else if (key == "i2c_sda_gpio") {
+            pin(s.i2c_sda_gpio);
+        } else if (key == "i2c_scl_gpio") {
+            pin(s.i2c_scl_gpio);
+        } else if (key == "onewire_gpio") {
+            pin(s.onewire_gpio);
+        } else if (key == "ntc_gpio") {
+            pin(s.ntc_gpio, 1, 20);
+        } else if (key == "name") {
             if (!val.empty() && val.size() <= 32) s.name = val; else bad("1 to 32 characters");
         } else if (key == "address") {
             if (val.empty() || detail::is_ipv4(val)) s.address = val; else bad("not an IPv4 address");
@@ -472,6 +547,12 @@ inline Settings parse_settings_over(const Settings& base, const std::string& tex
         } else {
             bad("unknown key");
         }
+    }
+    // one pin does one thing
+    if (detail::pins_of(s) != detail::pins_of(base) && detail::a_pin_twice(detail::pins_of(s))) {
+        problems.push_back({0, "protect_gpio", "one pin is used twice; the pins stay as they were"});
+        s.rpm_gpio = base.rpm_gpio; s.rpm_analog_gpio = base.rpm_analog_gpio; s.protect_gpio = base.protect_gpio; s.light_gpio = base.light_gpio;
+        s.i2c_sda_gpio = base.i2c_sda_gpio; s.i2c_scl_gpio = base.i2c_scl_gpio; s.onewire_gpio = base.onewire_gpio; s.ntc_gpio = base.ntc_gpio;
     }
     // the ranges must make sense together: the critical temperature is above the warning, and the range of the laser is not upside down
     if (s.rpm_threshold_lo_mv >= s.rpm_threshold_hi_mv) {

@@ -161,25 +161,25 @@ void start(const bungard_aux::Settings& s) {
     state = bungard_aux::initial_state(cfg);
     auto_off = bungard_aux::AutoOff(cfg.auto_off_s);
     lock = xSemaphoreCreateMutex();
-#if CONFIG_AUX_LIGHT_GPIO >= 0
+    if (s.light_gpio < 0) {
+        ESP_LOGW(TAG, "no GPIO set for the ring: no light");
+        return;
+    }
     if (!cfg.enabled) return;
     rmt_tx_channel_config_t c = {};
-    c.gpio_num = static_cast<gpio_num_t>(CONFIG_AUX_LIGHT_GPIO);
+    c.gpio_num = static_cast<gpio_num_t>(s.light_gpio);
     c.clk_src = RMT_CLK_SRC_DEFAULT;
     c.resolution_hz = kResolutionHz;
     c.mem_block_symbols = 64;
     c.trans_queue_depth = 2;
     if (rmt_new_tx_channel(&c, &channel) != ESP_OK || !make_encoder() || rmt_enable(channel) != ESP_OK) {
-        ESP_LOGW(TAG, "the ring on GPIO %d could not be started", CONFIG_AUX_LIGHT_GPIO);
+        ESP_LOGW(TAG, "the ring on GPIO %d could not be started", s.light_gpio);
         return;
     }
     ready = true;
     if (state.on) auto_off.arm(now_ms());
     xTaskCreate(show_task, "light", 4096, nullptr, 4, nullptr);
-    ESP_LOGI(TAG, "ring of %u LEDs on GPIO %d", static_cast<unsigned>(cfg.leds), CONFIG_AUX_LIGHT_GPIO);
-#else
-    ESP_LOGW(TAG, "no GPIO for the ring in menuconfig: no light");
-#endif
+    ESP_LOGI(TAG, "ring of %u LEDs on GPIO %d", static_cast<unsigned>(cfg.leds), s.light_gpio);
 }
 
 bool present() { return ready; }

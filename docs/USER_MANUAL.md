@@ -12,7 +12,7 @@ Status: rules tested on a computer, firmware builds. **It has never been flashed
 
 **All pins and connections below are the ones the code defines. None has been checked on a real board: treat every one as unconfirmed and verify it against the schematic of your board and with a meter.**
 
-Camera and W5500 defaults are those of the Waveshare ESP32-S3-ETH. Every sensor and output pin is `-1` (not wired) until you set it in `idf.py menuconfig` (menu `EH3D Bungard AUX`).
+Camera and W5500 defaults are those of the Waveshare ESP32-S3-ETH. Every sensor and output pin is `-1` (not wired) until you set it in the panel (Head page, "Pins of the head"); the pins are kept in the node, survive an update and take effect after a restart. An image you build yourself may start with the pins of `idf.py menuconfig` (menu `EH3D Bungard AUX`).
 
 | Part | Connection | Meaning |
 |---|---|---|

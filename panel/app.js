@@ -558,7 +558,7 @@ function patchStatus() {
   setText("sp-rpm", m.rpm_sensor ? m.rpm + " rpm" : "—");
   setBar("sp-bar", max && m.rpm_sensor ? m.rpm / max : 0);
   setText("sp-max", !m.rpm_sensor ? t("spNoSensor") : max ? t("spMax", max) : "");
-  const heat = m.heat === "critical" ? [t("stHeatCritical"), "bad"] : m.heat === "warn" ? [t("stHeatWarn"), "warn"] : [t("stHeatOk"), "ok"];
+  const heat = m.heat === "hot" ? [t("stHeatCritical"), "bad"] : m.heat === "warm" ? [t("stHeatWarn"), "warn"] : m.heat === "ok" ? [t("stHeatOk"), "ok"] : [t("stHeatUnknown"), "warn"];
   setPill("st-p-heat", heat[0], heat[1]);
   setText("sp-temp", typeof m.temp_c === "number" ? m.temp_c.toFixed(1) + " °C" : t("stNoTemp"));
   setPill("st-p-protect", t(m.protect_open ? "stProtectOpen" : "stProtectClosed"), m.protect_open ? "warn" : "ok");
@@ -652,6 +652,9 @@ function headPage() {
         hf("fProtect", "protect_output", { type: "checkbox", hint: t("fProtectHint") }),
         hf("fProtectLatch", "protect_latch", { type: "checkbox" }),
         note(t("hSpindleSafety"), "bad")),
+      card(t("hPins"), el("p", { class: "muted" }, t("hPinsIntro")),
+        el("div", { class: "row" }, num("fPinRpm", "rpm_gpio", -1, 48, "-1"), num("fPinRpmAnalog", "rpm_analog_gpio", -1, 10, "-1"), num("fPinProtect", "protect_gpio", -1, 48, "-1"), num("fPinLight", "light_gpio", -1, 48, "-1")),
+        el("div", { class: "row" }, num("fPinSda", "i2c_sda_gpio", -1, 48, "-1"), num("fPinScl", "i2c_scl_gpio", -1, 48, "-1"), num("fPinOnewire", "onewire_gpio", -1, 48, "-1"), num("fPinNtc", "ntc_gpio", -1, 20, "-1"))),
       card(t("mUpload"),
         hf("fAllowUnsigned", "allow_unsigned_upload", { type: "checkbox", rerender: true, hint: t("fAllowUnsignedHint") }),
         h.allow_unsigned_upload ? note(t("allowUnsignedWarn"), "bad") : null,

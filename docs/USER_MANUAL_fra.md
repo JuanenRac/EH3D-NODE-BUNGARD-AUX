@@ -12,7 +12,7 @@ Firmware pour un ESP32-S3 monté sur la tête d'une perceuse Bungard CCD : mesur
 
 **Toutes les broches et liaisons ci-dessous sont celles que définit le code. Aucune n'a été vérifiée sur une carte réelle : les considérer comme non confirmées et les contrôler avec le schéma de la carte et un multimètre.**
 
-Les valeurs de la caméra et du W5500 sont celles de la Waveshare ESP32-S3-ETH. Toutes les broches de capteurs et de sorties valent `-1` (non câblées) tant que vous ne les fixez pas dans `idf.py menuconfig` (menu `EH3D Bungard AUX`).
+Les valeurs de la caméra et du W5500 sont celles de la Waveshare ESP32-S3-ETH. Toutes les broches de capteurs et de sorties valent `-1` (non câblées) tant que vous ne les fixez pas dans le panneau (page de la tête, « Broches de la tête ») ; elles sont gardées dans le nœud, survivent à une mise à jour et s'appliquent après un redémarrage. Une image que vous construisez peut partir des broches de `idf.py menuconfig` (menu `EH3D Bungard AUX`).
 
 | Pièce | Liaison | Signification |
 |---|---|---|

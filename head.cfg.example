@@ -117,3 +117,13 @@ server_update_key =
 
 # Accept the access token in the address (?token=) too. Off: programs send it in the Authorization header.
 aux_token_in_query = off
+
+# The pins of the head, -1: not wired. A change needs a restart. The analogue speed sensor takes GPIO 1..10, the NTC thermistor an analogue input (1..20).
+rpm_gpio = -1
+rpm_analog_gpio = -1
+protect_gpio = -1
+light_gpio = -1
+i2c_sda_gpio = -1
+i2c_scl_gpio = -1
+onewire_gpio = -1
+ntc_gpio = -1
