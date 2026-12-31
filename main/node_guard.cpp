@@ -130,11 +130,12 @@ void report_core_dump() {
 #endif
 }
 
-void restart_cleanly() {
+void restart_cleanly(bool task_hung) {
   g_ledger.note_restart(uptime_s());
   save_ledger();
   ESP_LOGW(kTag, "restarting once, cleanly, in %u s (%u restarts of this kind in the last hour; the limit is %u)", kRestartDelayMs / 1000, g_ledger.recent(uptime_s()), kMaxRestartsPerHour);
-  web::restart_after(kRestartDelayMs);
+  if (task_hung) web::restart_despite_the_spindle(kRestartDelayMs);
+  else web::restart_after(kRestartDelayMs);
 }
 
 void guard_task(void*) {
@@ -168,7 +169,7 @@ void guard_task(void*) {
     if (action == Action::kNone) continue;
     const std::string reason = reason_text(missing, in, state.memory_low, stalled);
     ESP_LOGE(kTag, "%s", reason.c_str());
-    if (action == Action::kAlertAndRestart) restart_cleanly();
+    if (action == Action::kAlertAndRestart) restart_cleanly(!missing.empty() || !stalled.empty());
     else ESP_LOGE(kTag, "no restart: the limit of %u in an hour is used up, the node stays up and says so again in ten minutes", kMaxRestartsPerHour);
   }
 }

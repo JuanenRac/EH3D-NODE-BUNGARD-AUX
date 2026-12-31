@@ -15,6 +15,7 @@ All notable changes to this project are documented here.
 - **The heat of the spindle in the panel:** a hot or warm spindle was shown as normal; the panel now reads the words the node sends, and says when there is no temperature reading.
 - **Building with the analogue speed sensor:** the sensor code used the settings before declaring them, so an image with that pin set did not build.
 - The laser of the head gives whole millimetres: a measure was refused as too noisy as soon as one reading differed, and reported a spread of 0 when the rest were thrown away. A difference of one step is now kept and the spread is never reported finer than the step allows (not tried with the sensor).
+- Only the update sent by EH3D-SERVER looked at the spindle before restarting. The restart button, factory reset, slot change, firmware upload and installation from GitHub are now refused (409 `spindle_busy`) while the spindle turns or the protect output is held, and the periodic restart and the guard's restart for memory wait (not tried on a board).
 
 ## [0.2.0] - Pending changes of the auxiliary node
 

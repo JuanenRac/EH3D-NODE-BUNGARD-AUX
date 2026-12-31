@@ -717,9 +717,13 @@ esp_err_t put_account(httpd_req_t* r) {
   return send_ok(r);
 }
 
+// A restart lets go of the protect output, and with it the spindle: what a person asks for is refused while the spindle turns or the output is held.
+constexpr char kSpindleBusy[] = "spindle_busy";
+
 esp_err_t post_reboot(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, true)) return ESP_OK;
+  if (head::update_blocked()) return send_error(r, 409, kSpindleBusy);
   ESP_LOGI(kTag, "restart requested by \"%s\"", who.user.c_str());
   restart_after(1500);
   return send_ok(r);
@@ -730,6 +734,7 @@ esp_err_t post_reboot(httpd_req_t* r) {
 esp_err_t post_ota_switch(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, true)) return ESP_OK;
+  if (head::update_blocked()) return send_error(r, 409, kSpindleBusy);
   // A slot that is being written is not one to start (the panel is served by two servers, each with its own task).
   if (!github_update::begin_manual_write()) return send_error(r, 409, "ota_busy");
   struct Release { ~Release() { github_update::end_manual_write(); } } release;
@@ -753,6 +758,7 @@ esp_err_t post_factory_reset(httpd_req_t* r) {
   json::Value in;
   if (!read_json(r, in)) return ESP_OK;
   if (in.string_or("confirm", "") != "RESET") return send_error(r, 422, "confirm_required");
+  if (head::update_blocked()) return send_error(r, 409, kSpindleBusy);
   if (!confirm_password(r, who, in.string_or(password_again::kField, ""))) return ESP_OK;   // it switches the stop input off and erases the users
   ESP_LOGW(kTag, "factory reset requested by \"%s\"", who.user.c_str());
   if (!store::factory_reset()) return send_error(r, 500, "storage");
@@ -860,6 +866,7 @@ class SlotUpload {
     if (!nodeguard::image_board_ok(target_, total_)) return {422, "wrong_firmware"};   // the image is for the other board of this project
     if (declared != nullptr && std::strcmp(description_.version, declared) != 0) return {422, "version_mismatch"};
     if (const char* refused = upload_sig::judge_version(allow_unsigned, description_.version, esp_app_get_description()->version); *refused != '\0') return {409, refused};   // older or the same: only on the bench
+    if (head::update_blocked()) return {409, "spindle_busy"};
     if (esp_ota_set_boot_partition(target_) != ESP_OK) return {500, "ota_boot"};
     image_->keep();
     return {};
@@ -889,6 +896,7 @@ esp_err_t post_ota(httpd_req_t* r) {
   { std::lock_guard<std::mutex> guard(g_upload_signature_lock); signature = g_upload_signature.take(now_ms()); }
   const bool allow_unsigned = store::settings().head.allow_unsigned_upload;
   if (signature.empty() && !allow_unsigned) return send_error(r, 422, "upload_no_signature");   // refused before a byte of the slot is written
+  if (head::update_blocked()) return send_error(r, 409, kSpindleBusy);
   const FirmwareWrite writing;   // an allocation that fails while the image is written aborts instead of restarting (core/node_guard.hpp)
   // One writer of the slot at a time: an installation from GitHub, a copy of the slot or another upload would write the same flash.
   if (!github_update::begin_manual_write()) return send_error(r, 409, "ota_busy");
@@ -1108,6 +1116,7 @@ esp_err_t get_ota_check(httpd_req_t* r) {
 esp_err_t post_ota_install(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, true)) return ESP_OK;
+  if (head::update_blocked()) return send_error(r, 409, kSpindleBusy);
   if (!github_update::start_latest(kReleaseRepo, kReleaseImage, board::kId)) return send_error(r, 409, "ota_busy");
   ESP_LOGW(kTag, "installing the newest firmware from GitHub, started by \"%s\"", who.user.c_str());
   g_ota_restart_scheduled = false;
@@ -1234,11 +1243,20 @@ void register_handlers(httpd_handle_t server, bool redirect_only) {
   }
 }
 
+std::atomic<bool> g_restart_cannot_wait{false};
+
+// A restart nobody is at (the periodic one, the guard's for memory, the end of an installation) waits until the spindle is at rest and the output is not held. It is tried again in five seconds.
 void restart_now(void*) {
+  if (!g_restart_cannot_wait && head::update_blocked()) { restart_after(5000); return; }
   network::disconnect_before_restart();
   esp_restart();
 }
 }  // namespace
+
+void restart_despite_the_spindle(unsigned delay_ms) {
+  g_restart_cannot_wait = true;
+  restart_after(delay_ms);
+}
 
 void restart_after(unsigned delay_ms) {
   static std::mutex timer_lock;   // two handlers may ask at once: the timer is made once and started by one of them at a time

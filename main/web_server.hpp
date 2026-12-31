@@ -51,5 +51,7 @@ bool take_body(httpd_req_t* r, char* to, std::size_t total);
 
 // Restarts the node after `delay_ms` (the answer that caused it has time to leave).
 void restart_after(unsigned delay_ms);
+// For the guard when a task hangs: the restart does not wait for the spindle, because what would say that it stopped may be the task that is stuck.
+void restart_despite_the_spindle(unsigned delay_ms);
 
 }  // namespace eh3d::web

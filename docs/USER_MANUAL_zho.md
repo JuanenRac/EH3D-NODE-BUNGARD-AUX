@@ -47,7 +47,7 @@
 | Users | 创建、修改、删除用户和角色；修改自己的密码（8 到 64 个字符）。 |
 | Firmware / Update | 两个固件分区；上传镜像、从 GitHub 发布版安装、切换或复制分区。 |
 | Log | 节点日志。 |
-| System | 重启、恢复出厂、定时重启、时区与 NTP、导出和导入设置（导出文件含密钥类信息，请妥善保管）。 |
+| System | 重启、恢复出厂、定时重启、时区与 NTP、导出和导入设置（导出文件含密钥类信息，请妥善保管）。主轴旋转或保护输出锁定期间，任何由人发起的重启（重启、恢复出厂、切换槽位、上传固件或从 GitHub 安装）都会被拒绝；定期重启会等待。 |
 | Help / About | 每个页面一个帮助主题。 |
 
 **部分操作需要再次输入密码。** 仅凭已打开的会话不能：创建用户、修改任何密码（包括自己的）、将某人设为管理员、恢复节点出厂设置，也不能进行以下更改：`protect_output`、`protect_latch`、`temp_sensor`、`temp_rom`、`temp_critical_c`、`temp_stale_ms`、`ntc_*`、`rpm_enabled`、`rpm_max`、`rpm_pulses_per_rev`、`rpm_stale_ms`、`rpm_input`、`rpm_edge`、`rpm_auto_threshold`、`rpm_threshold_*`、`stream_brake_*` 的更改，或开启 `stream_allow_plain`、`laser_calibration_enabled`、`allow_unsigned_upload`。节点会要求当前登录者的密码，并由节点自己校验（请求正文中的 `password_again`；修改自己的密码时为 `current`）。错误密码与登录共用同一次数限制，密码从不保存或记录。导出设置（文件包含机密信息；`POST /api/v1/config/export`）、删除用户、修改访问令牌（`token`, `stream_user`, `stream_password`）以及修改网络设置（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`）时同样需要密码。其他设置和收回权限仍照常进行。开启 `server_update_enabled` 或 `aux_token_in_query`、修改 `server_update_key` 时也需要输入密码。

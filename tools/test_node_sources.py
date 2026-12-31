@@ -51,6 +51,17 @@ class LaserResolution(unittest.TestCase):
     def test_the_node_says_that_its_readings_are_whole_millimetres(self):
         self.assertIn("lim.resolution_mm = 1.0;", read("main/head.cpp"))
 
+class RestartsAndTheSpindle(unittest.TestCase):
+    def test_every_restart_looks_at_the_spindle(self):
+        web = read("main/web_server.cpp")
+        for handler in ("post_reboot", "post_ota_switch", "post_factory_reset", "post_ota", "post_ota_install"):
+            body = web.split(f"esp_err_t {handler}(httpd_req_t* r) {{", 1)[1].split("\n}", 1)[0]
+            self.assertIn("head::update_blocked()", body, handler)
+        timer = web.split("void restart_now(void*) {", 1)[1].split("\n}", 1)[0]
+        self.assertIn("head::update_blocked()", timer)
+        self.assertRegex(web, r'head::update_blocked\(\)\) return \{409, "spindle_busy"\};\s+if \(esp_ota_set_boot_partition\(target_\)')
+        self.assertRegex(read("main/github_update.cpp"), r"head::update_blocked\(\)[^\n]*\n\s+if \(esp_ota_set_boot_partition\(target\)")
+
 
 if __name__ == "__main__":
     unittest.main()
