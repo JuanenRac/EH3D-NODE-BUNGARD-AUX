@@ -95,7 +95,7 @@ Se editan en el panel; las claves son las de `head.cfg.example`, que las lista t
 | `stream_brake_tries` | `5` | Accesos erróneos antes de bloquear un origen. |
 | `laser_samples / laser_offset_mm` | `7 / 0` | Lecturas por medida y desplazamiento sobre la punta. |
 | `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | Distancia fiable, mm. |
-| `laser_sigma_max_mm` | `0.15` | Dispersión máxima admitida, mm. |
+| `laser_sigma_max_mm` | `0.15` | Dispersión máxima admitida, mm. El sensor del nodo da milímetros enteros, así que una dispersión de hasta 1 mm se admite siempre y nunca se informa una menor de 0,29 mm. |
 | `laser_calibration_enabled` | `off` | Permitir calibrar el láser. |
 | `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | Pulsos por vuelta y velocidad de alarma. |
 | `rpm_input` | `digital` | Entrada `digital` o `analog`. |

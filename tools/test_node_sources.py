@@ -47,6 +47,10 @@ class PanelHeat(unittest.TestCase):
         self.assertEqual(compared - sent, set())
         self.assertEqual(sent - compared, {"unknown"})
 
+class LaserResolution(unittest.TestCase):
+    def test_the_node_says_that_its_readings_are_whole_millimetres(self):
+        self.assertIn("lim.resolution_mm = 1.0;", read("main/head.cpp"))
+
 
 if __name__ == "__main__":
     unittest.main()

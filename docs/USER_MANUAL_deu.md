@@ -95,7 +95,7 @@ In der Oberfläche bearbeitet; die Schlüssel sind die aus `head.cfg.example`, d
 | `stream_brake_tries` | `5` | Fehlanmeldungen bis zur Sperre. |
 | `laser_samples / laser_offset_mm` | `7 / 0` | Werte je Messung und Versatz über der Werkzeugspitze. |
 | `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | Vertrauter Abstand, mm. |
-| `laser_sigma_max_mm` | `0.15` | Größte erlaubte Streuung, mm. |
+| `laser_sigma_max_mm` | `0.15` | Größte erlaubte Streuung, mm. Der Sensor des Knotens liefert ganze Millimeter; eine Streuung bis 1 mm wird daher immer angenommen und keine unter 0,29 mm gemeldet. |
 | `laser_calibration_enabled` | `off` | Laserkalibrierung erlauben. |
 | `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | Impulse je Umdrehung und Alarmdrehzahl. |
 | `rpm_input` | `digital` | Eingang `digital` oder `analog`. |

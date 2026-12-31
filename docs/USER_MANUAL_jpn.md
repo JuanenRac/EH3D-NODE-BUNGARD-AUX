@@ -95,7 +95,7 @@ PUT  /api/v1/config head account
 | `stream_brake_tries` | `5` | 送信元をロックするまでの失敗回数。 |
 | `laser_samples / laser_offset_mm` | `7 / 0` | 1 測定あたりの読み取り数と刃先上のオフセット。 |
 | `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | 信頼する距離（mm）。 |
-| `laser_sigma_max_mm` | `0.15` | 許容する最大ばらつき（mm）。 |
+| `laser_sigma_max_mm` | `0.15` | 許容する最大ばらつき（mm）。ノードのセンサーは整数のミリメートルを返すため、1 mm までのばらつきは常に許容され、0.29 mm 未満は報告されません。 |
 | `laser_calibration_enabled` | `off` | レーザー校正を許可。 |
 | `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | 1 回転のパルス数と警報回転数。 |
 | `rpm_input` | `digital` | `digital` または `analog` 入力。 |

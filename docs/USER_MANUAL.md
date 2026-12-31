@@ -95,7 +95,7 @@ Edited on the panel; the keys are those of `head.cfg.example`, which lists all o
 | `stream_brake_tries` | `5` | Wrong logins before a source is blocked. |
 | `laser_samples / laser_offset_mm` | `7 / 0` | Readings per measure and offset above the tool tip. |
 | `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | Trusted distance, mm. |
-| `laser_sigma_max_mm` | `0.15` | Largest spread accepted, mm. |
+| `laser_sigma_max_mm` | `0.15` | Largest spread accepted, mm. The sensor of the node gives whole millimetres, so a spread of up to 1 mm is always accepted and none below 0.29 mm is reported. |
 | `laser_calibration_enabled` | `off` | Allow laser calibration. |
 | `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | Pulses per turn and alarm speed. |
 | `rpm_input` | `digital` | `digital` or `analog` input. |

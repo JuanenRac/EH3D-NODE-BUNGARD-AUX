@@ -95,7 +95,7 @@ Modifiés dans le panneau ; les clés sont celles de `head.cfg.example`, qui les
 | `stream_brake_tries` | `5` | Échecs avant blocage d'une source. |
 | `laser_samples / laser_offset_mm` | `7 / 0` | Lectures par mesure et décalage au-dessus de la pointe. |
 | `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | Distance fiable, mm. |
-| `laser_sigma_max_mm` | `0.15` | Dispersion maximale acceptée, mm. |
+| `laser_sigma_max_mm` | `0.15` | Dispersion maximale acceptée, mm. Le capteur du nœud donne des millimètres entiers : une dispersion jusqu'à 1 mm est toujours acceptée et aucune inférieure à 0,29 mm n'est annoncée. |
 | `laser_calibration_enabled` | `off` | Autoriser l'étalonnage. |
 | `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | Impulsions par tour et vitesse d'alarme. |
 | `rpm_input` | `digital` | Entrée `digital` ou `analog`. |

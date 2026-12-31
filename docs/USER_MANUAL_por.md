@@ -95,7 +95,7 @@ Editam-se no painel; as chaves são as de `head.cfg.example`, que as lista todas
 | `stream_brake_tries` | `5` | Acessos errados antes de bloquear. |
 | `laser_samples / laser_offset_mm` | `7 / 0` | Leituras por medição e desvio acima da ponta. |
 | `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | Distância fiável, mm. |
-| `laser_sigma_max_mm` | `0.15` | Dispersão máxima aceite, mm. |
+| `laser_sigma_max_mm` | `0.15` | Dispersão máxima aceite, mm. O sensor do nó dá milímetros inteiros, por isso uma dispersão até 1 mm é sempre aceite e nunca se indica uma inferior a 0,29 mm. |
 | `laser_calibration_enabled` | `off` | Permitir calibração. |
 | `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | Impulsos por volta e velocidade de alarme. |
 | `rpm_input` | `digital` | Entrada `digital` ou `analog`. |

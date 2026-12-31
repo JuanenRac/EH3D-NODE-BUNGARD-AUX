@@ -242,6 +242,7 @@ bungard_aux::LaserLimits laser_limits_now() {
     lim.cal_offset_mm = settings.laser_cal_offset_mm;
     lim.outlier_k = settings.laser_outlier_k;
     lim.outlier_floor_mm = settings.laser_outlier_floor_mm;
+    lim.resolution_mm = 1.0;  // the VL53L1X driver gives whole millimetres
     return lim;
 }
 

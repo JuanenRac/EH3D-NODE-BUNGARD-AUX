@@ -248,6 +248,26 @@ static void range_status() {
     CHECK(!m.ok && m.status_why == RangeWhy::SigmaHigh);
 }
 
+static void readings_in_whole_millimetres() {
+    LaserLimits lim;
+    lim.resolution_mm = 1.0;
+    std::vector<LaserReading> got;
+    for (double mm : {100.0, 100.0, 100.0, 100.0, 101.0, 99.0, 101.0}) {
+        LaserReading r;
+        r.valid = true;
+        r.distance_mm = mm;
+        got.push_back(r);
+    }
+    Measure m = measure_distance(got, 7, lim);
+    CHECK(m.ok && m.used == 7 && m.rejected == 0 && m.sigma_mm > 0.5 && m.sigma_mm < 1.0 && std::fabs(m.distance_mm - 100.0) < 0.001);
+    for (LaserReading& r : got) r.distance_mm = 100.0;   // equal readings are not a spread of nothing
+    m = measure_distance(got, 7, lim);
+    CHECK(m.ok && std::fabs(m.sigma_mm - 0.2887) < 0.001);
+    for (std::size_t i = 0; i < got.size(); ++i) got[i].distance_mm = 100.0 + 4.0 * static_cast<double>(i % 3);
+    m = measure_distance(got, 7, lim);
+    CHECK(!m.ok);
+}
+
 static void odd_readings() {
     LaserLimits lim;
     // a sensor with noise and a spike every seventh reading: the spikes are thrown away, the distance is the truth
@@ -501,6 +521,7 @@ int main() {
     registers();
     settings_of_the_laser();
     range_status();
+    readings_in_whole_millimetres();
     odd_readings();
     calibration_offset();
     calibration_crosstalk();

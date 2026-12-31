@@ -95,7 +95,7 @@ PUT  /api/v1/config head account
 | `stream_brake_tries` | `5` | 锁定来源前允许的错误次数。 |
 | `laser_samples / laser_offset_mm` | `7 / 0` | 每次测量的读数和相对刀尖的偏移。 |
 | `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | 可信距离（mm）。 |
-| `laser_sigma_max_mm` | `0.15` | 允许的最大离散度（mm）。 |
+| `laser_sigma_max_mm` | `0.15` | 允许的最大离散度（mm）。节点的传感器给出整数毫米，因此 1 mm 以内的离散度总是接受，且不会报告小于 0.29 mm 的值。 |
 | `laser_calibration_enabled` | `off` | 允许激光校准。 |
 | `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | 每转脉冲数和报警转速。 |
 | `rpm_input` | `digital` | `digital` 或 `analog` 输入。 |
