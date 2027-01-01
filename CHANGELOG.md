@@ -11,6 +11,7 @@ All notable changes to this project are documented here.
 ### Fixed
 
 - **Being reached (tested by reading the sources and on a computer, not on a board):** the rescue access point is now opened after 90 seconds without an address at any moment, not only at the start, and a new image is not confirmed because that access point is up.
+- **The rescue access point is closed again (tested by reading the sources and on a computer, not on a board):** it stayed open until a restart after a short cut of the network. It is now closed once the node has had its address back for 60 seconds with nobody on the access point (10 minutes with somebody on it), and it is opened again if the network is lost.
 - The set-up code is printed on the USB console only: it is no longer written to the log that the panel shows. The first set-up stores the settings before it creates the administrator, and says when they could not be stored.
 - Changing `temp_warn_c`, `temp_hysteresis_c` or `rpm_hysteresis` asks for the password again.
 - The list of DS18B20 sensors is protected against being read while the wire is searched.

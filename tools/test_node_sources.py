@@ -119,6 +119,16 @@ class BeingReached(unittest.TestCase):
         self.assertIn("for (;;)", task)
         self.assertNotIn("network_ok && !plan.ap.enabled", read("main/app_main.cpp"))
 
+    def test_the_rescue_access_point_is_closed_when_the_network_is_back(self):
+        network = read("main/network.cpp")
+        task = network[network.index("void rescue_task"):network.index("void arm_rescue")]
+        self.assertIn("back.update(has_ip()", task)
+        self.assertIn("close_rescue_access_point()", task)
+        self.assertNotIn("vTaskDelete", task)
+        close = network.split("bool close_rescue_access_point() {", 1)[1].split("\n}", 1)[0]
+        self.assertIn("esp_wifi_set_mode(WIFI_MODE_STA)", close)
+        self.assertIn("g_status.ap_rescue = false;", close)
+
     def test_the_rescue_access_point_does_not_confirm_a_new_image(self):
         app = read("main/app_main.cpp")
         self.assertIn("image_is_reachable(link.has_ip, link.ap_active, link.ap_rescue)", app)

@@ -15,6 +15,7 @@
 #include "../core/hash.hpp"
 #include "../core/net_text.hpp"
 #include "../core/node_id.hpp"
+#include "../core/node_reach.hpp"
 #include "../core/pulse_ring.hpp"
 #include "../core/rtp_jpeg.hpp"
 #include "../core/semver.hpp"
@@ -415,8 +416,30 @@ static void wifi_names_and_keys() {
   CHECK(!net::valid_wpa_passphrase("1234567") && !net::valid_wpa_passphrase(std::string(64, 'k')) && !net::valid_wpa_passphrase("tab\there!!") && !net::valid_wpa_passphrase("ca\xC3\xB1" "on1234"));
 }
 
+// ---- the rescue access point ----
+
+static void the_rescue_access_point_is_closed_once_the_network_is_back() {
+  eh3d::reach::RescueClose nobody(60, 600);
+  for (int i = 0; i < 11; ++i) CHECK(!nobody.update(true, false, 5));   // 55 s with an address
+  CHECK(nobody.update(true, false, 5));
+  eh3d::reach::RescueClose flapping(60, 600);
+  for (int i = 0; i < 11; ++i) CHECK(!flapping.update(true, false, 5));
+  CHECK(!flapping.update(false, false, 5));                             // lost again: the count starts over
+  for (int i = 0; i < 11; ++i) CHECK(!flapping.update(true, false, 5));
+  CHECK(flapping.update(true, false, 5));
+  eh3d::reach::RescueClose never(60, 600);
+  for (int i = 0; i < 1000; ++i) CHECK(!never.update(false, false, 5));  // without an address it stays open
+  eh3d::reach::RescueClose busy(60, 600);
+  for (int i = 0; i < 119; ++i) CHECK(!busy.update(true, true, 5));      // somebody is on it: ten minutes
+  CHECK(busy.update(true, true, 5));
+  eh3d::reach::RescueClose leaves(60, 600);
+  for (int i = 0; i < 30; ++i) CHECK(!leaves.update(true, true, 5));
+  CHECK(leaves.update(true, false, 5));                                  // they left after more than a minute with an address
+}
+
 
 int main() {
+  the_rescue_access_point_is_closed_once_the_network_is_back();
   md5_known_answers_of_the_standard();
   md5_across_the_edges_of_a_block();
   sha1_known_answers_of_the_standard();
