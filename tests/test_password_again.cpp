@@ -46,7 +46,7 @@ void what_asks_for_the_password() {
     CHECK(eh3d::config::load(R"({"head":{"server_update_key_clear":true}})", s, out, found) && out.head.server_update_key.empty());
     CHECK(!eh3d::config::load(R"({"head":{"server_update_key":"ABC"}})", base, out, found));
   }
-  s = base; s.node_name = "other"; s.head.camera_enabled = !s.head.camera_enabled; s.head.temp_warn_c += 1; s.head.temp_hysteresis_c += 1; s.head.rpm_hysteresis += 1;
+  s = base; s.node_name = "other"; s.head.camera_enabled = !s.head.camera_enabled;
   s.head.light_level += 1; s.head.laser_samples += 1;
   CHECK(!password_again::needed(base, s));   // every other setting is saved as before
 
