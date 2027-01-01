@@ -1,4 +1,4 @@
-# EH3D-NODE-BUNGARD-AUX settings: one key = value per line. Copy to head.cfg in the config partition. A value out of range is reported and the default stays.
+# EH3D-NODE-BUNGARD-AUX settings: one key = value per line. The keys of the head settings, set on the Head page of the panel (a head.cfg file is not read any more). A value out of range is reported and the default stays.
 
 # the link (empty address: DHCP). The token is needed to measure and to see the camera; without a token the node only answers /api/status.
 name = bungard-aux

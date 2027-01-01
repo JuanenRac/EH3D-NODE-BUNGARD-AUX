@@ -10,6 +10,16 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **Being reached (tested by reading the sources and on a computer, not on a board):** the rescue access point is now opened after 90 seconds without an address at any moment, not only at the start, and a new image is not confirmed because that access point is up.
+- The set-up code is printed on the USB console only: it is no longer written to the log that the panel shows. The first set-up stores the settings before it creates the administrator, and says when they could not be stored.
+- Changing `temp_warn_c`, `temp_hysteresis_c` or `rpm_hysteresis` asks for the password again.
+- The list of DS18B20 sensors is protected against being read while the wire is searched.
+- A laser measure throws away the first reading, which the sensor may have finished before the head was where it is asked (not tried with the sensor).
+- ONVIF announces port 80 (the one the node answers on), the version of the firmware and the board of the image.
+- With the RTSP stream on, a picture larger than 2040 points a side is refused: the stream cannot carry it.
+- Both ways of installing take the same largest image, the size of a slot.
+- The limits of the Head page of the panel for the laser, the speed and the temperature are the ones the node accepts.
+- The documents: signed releases, what is not encrypted, `address` and `port` (stored, not applied), the web mode and `admin_sources` (API only) and the board checks of the protect output.
 - The firmware links again with the laser driver now that the pins of the head are settings.
 - **The video address of a node on Wi-Fi:** ONVIF and RTSP told viewers the address of the cable only (0.0.0.0 without it); they now tell the address of the node on its network, or that of its own access point.
 - **The heat of the spindle in the panel:** a hot or warm spindle was shown as normal; the panel now reads the words the node sends, and says when there is no temperature reading.

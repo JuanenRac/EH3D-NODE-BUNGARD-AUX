@@ -46,7 +46,7 @@ void what_asks_for_the_password() {
     CHECK(eh3d::config::load(R"({"head":{"server_update_key_clear":true}})", s, out, found) && out.head.server_update_key.empty());
     CHECK(!eh3d::config::load(R"({"head":{"server_update_key":"ABC"}})", base, out, found));
   }
-  s = base; s.node_name = "other"; s.head.camera_enabled = !s.head.camera_enabled; s.head.temp_warn_c += 1; s.head.temp_hysteresis_c += 1; s.head.rpm_hysteresis += 1;
+  s = base; s.node_name = "other"; s.head.camera_enabled = !s.head.camera_enabled;
   s.head.light_level += 1; s.head.laser_samples += 1;
   CHECK(!password_again::needed(base, s));   // every other setting is saved as before
 
@@ -69,6 +69,7 @@ void what_could_undo_a_protection() {
 #define ASKS(change) do { s = base; change; if (!password_again::needed(base, s)) { std::printf("FAIL %s:%d does not ask: %s\n", __FILE__, __LINE__, #change); ++failures; } } while (0)
   ASKS(s.head.temp_critical_c += 1); ASKS(s.head.temp_stale_ms = 0); ASKS(s.head.temp_rom = "28FF0102030405A6");
   ASKS(s.head.ntc_series_ohm += 1); ASKS(s.head.ntc_r25_ohm += 1); ASKS(s.head.ntc_beta += 1);
+  ASKS(s.head.temp_warn_c += 1); ASKS(s.head.temp_hysteresis_c += 1); ASKS(s.head.rpm_hysteresis += 100);
   ASKS(s.head.rpm_enabled = !s.head.rpm_enabled); ASKS(s.head.rpm_max += 1); ASKS(s.head.rpm_pulses_per_rev += 1); ASKS(s.head.rpm_stale_ms += 1);
   ASKS(s.head.rpm_input = bungard_aux::RpmInput::Analog); ASKS(s.head.rpm_edge = bungard_aux::RpmEdge::Falling); ASKS(s.head.rpm_auto_threshold = !s.head.rpm_auto_threshold);
   ASKS(s.head.rpm_threshold_hi_mv += 1); ASKS(s.head.rpm_threshold_lo_mv += 1);

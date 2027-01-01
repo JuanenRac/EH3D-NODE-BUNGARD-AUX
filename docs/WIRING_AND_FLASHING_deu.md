@@ -51,13 +51,13 @@ Kamera- und W5500-Pins des Builds sind die der Waveshare ESP32-S3-ETH. Das `s3-w
 
 Die folgenden Befehle verwenden die `s3-eth`-Datei. Für die WLAN-Platine `s3-eth` durch `s3-wifi` ersetzen.
 
-`eh3d-node-bungard-aux-0.1.5-s3-eth-complete.bin` und `eh3d-node-bungard-aux-0.1.5-s3-eth-complete.bin.sha256` aus dem [neuesten Release](https://github.com/JuanenRac/EH3D-NODE-BUNGARD-AUX/releases/latest) in einen Ordner laden (0.1.5 beim Schreiben; die neuesten Namen verwenden).
+`eh3d-node-bungard-aux-0.2.0-s3-eth-complete.bin` und `eh3d-node-bungard-aux-0.2.0-s3-eth-complete.bin.sha256` aus dem [neuesten Release](https://github.com/JuanenRac/EH3D-NODE-BUNGARD-AUX/releases/latest) in einen Ordner laden (0.2.0 beim Schreiben; die neuesten Namen verwenden).
 
 Den Download in PowerShell prüfen. Beide Werte müssen gleich sein, sonst die Datei nicht verwenden.
 
 ```powershell
-(Get-FileHash .\eh3d-node-bungard-aux-0.1.5-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-bungard-aux-0.1.5-s3-eth-complete.bin.sha256
+(Get-FileHash .\eh3d-node-bungard-aux-0.2.0-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-bungard-aux-0.2.0-s3-eth-complete.bin.sha256
 ```
 
 esptool installieren, die Platine mit einem USB-Datenkabel anschließen und den Port im Geräte-Manager suchen (`COM5` ist ein Beispiel). Erscheint der Port nicht: BOOT halten, RESET drücken, BOOT loslassen. `flash_id` muss antworten, bevor geschrieben wird.
@@ -65,7 +65,7 @@ esptool installieren, die Platine mit einem USB-Datenkabel anschließen und den 
 ```powershell
 py -m pip install esptool
 py -m esptool --chip esp32s3 -p COM5 flash_id
-py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-aux-0.1.5-s3-eth-complete.bin
+py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-aux-0.2.0-s3-eth-complete.bin
 ```
 
 Die Datei `-complete.bin` kommt an die Adresse `0x0` und **überschreibt gespeicherte Einstellungen und Benutzer**. `-app.bin` ist nur für die Seite Firmware der Oberfläche, wenn der Knoten läuft.

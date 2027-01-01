@@ -4,10 +4,11 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 // EH3D-NODE-BUNGARD-AUX - main/stream.cpp: the video as an IP camera sends it (RTSP and ONVIF). GPL-3.0-or-later.
-// Written against ESP-IDF 5.5 and NOT built or run on a board: the words (the RTSP requests and answers, the RTP payload of the pictures, the SOAP services and the
+// Written against ESP-IDF 5.5 built by GitHub Actions and NOT run on a board: the words (the RTSP requests and answers, the RTP payload of the pictures, the SOAP services and the
 // discovery) are in core/ and are tested on a computer; this file only carries them over lwIP sockets.
 #include "stream.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <cstring>
@@ -16,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include "esp_app_desc.h"
 #include "esp_camera.h"
 #include "esp_log.h"
 #include "esp_mac.h"
@@ -27,6 +29,7 @@
 #include "lwip/inet.h"
 #include "lwip/sockets.h"
 
+#include "../core/board.hpp"
 #include "../core/onvif.hpp"
 #include "../core/rtp_jpeg.hpp"
 #include "../core/rtsp.hpp"
@@ -96,7 +99,9 @@ constexpr char kSnapshotRealm[] = "EH3D BUNGARD AUX";
 bungard_aux::OnvifConfig onvif_config() {
     bungard_aux::OnvifConfig c;
     c.ip = own_ip();
-    c.http_port = cfg.port;
+    c.http_port = eh3d::webpolicy::kHttpPort;   // the HTTP server listens there whatever the settings say
+    c.firmware = esp_app_get_description()->version;
+    c.hardware = eh3d::board::kId;
     // in the https only mode plain HTTP only redirects: viewers are told the addresses over HTTPS
     if (eh3d::web::tls_status().mode == "https") {
         c.https = true;
@@ -110,6 +115,8 @@ bungard_aux::OnvifConfig onvif_config() {
     c.video = {cfg.camera_width, cfg.camera_height, cfg.camera_fps_max};
     c.quality = cfg.camera_quality;
     c.sizes = bungard_aux::sizes_of(cfg.camera_model);
+    // a side over 2040 points cannot be sent over RTSP: it is not offered
+    c.sizes.erase(std::remove_if(c.sizes.begin(), c.sizes.end(), [](const std::pair<int, int>& z) { return z.first > 2040 || z.second > 2040; }), c.sizes.end());
     std::uint8_t mac[6] = {};
     esp_read_mac(mac, ESP_MAC_ETH);
     char id[40];

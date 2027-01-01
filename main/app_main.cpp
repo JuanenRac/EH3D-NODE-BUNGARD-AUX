@@ -30,6 +30,7 @@ extern "C" {
 #include "clock_sync.hpp"
 #include "head.hpp"
 #include "core/netplan.hpp"
+#include "core/node_reach.hpp"
 #include "improv_serial.hpp"
 #include "log_buffer.hpp"
 #include "network.hpp"
@@ -41,13 +42,13 @@ extern "C" {
 namespace {
 constexpr char kTag[] = "eh3d-aux";
 
-// While the node has no user, says every 15 seconds how to set it up. The code appears only here, on the USB console.
+// While the node has no user, says every 15 seconds how to set it up. The code appears only here, on the USB console: it is printed, not logged, because the log is kept and the panel shows it.
 void setup_reminder_task(void*) {
   for (;;) {
     if (!eh3d::store::users_empty()) vTaskDelete(nullptr);
     const eh3d::network::Status n = eh3d::network::status();
-    ESP_LOGW(kTag, "SETUP: this node has no user yet. Join the Wi-Fi \"%s\", open http://192.168.4.1/ and enter the setup code %s", n.ap_ssid.empty() ? "EH3D-SETUP-..." : n.ap_ssid.c_str(),
-             eh3d::store::setup_code().c_str());
+    ESP_LOGW(kTag, "SETUP: this node has no user yet. Join the Wi-Fi \"%s\" and open http://192.168.4.1/ (the setup code is shown on the USB console)", n.ap_ssid.empty() ? "EH3D-SETUP-..." : n.ap_ssid.c_str());
+    std::printf("SETUP: setup code %s\n", eh3d::store::setup_code().c_str());
     vTaskDelay(pdMS_TO_TICKS(15000));
   }
 }
@@ -96,11 +97,11 @@ void confirm_firmware_task(void* argument) {
       esp_ota_mark_app_invalid_rollback_and_reboot();
     }
     // A panel that is up is not enough: a node that cannot be reached (no address from the network, no access point of its own) would stay that way and need a cable to be rescued. The image
-    // is confirmed once the node can be reached, and goes back to the previous one when five minutes pass without.
+    // is confirmed once the node can be reached (the rescue access point does not count), and goes back to the previous one when five minutes pass without.
     bool reachable = false;
     for (int waited = 0; waited < 300 && !reachable; waited += 5) {
       const eh3d::network::Status link = eh3d::network::status();
-      reachable = link.has_ip || link.ap_active;
+      reachable = eh3d::reach::image_is_reachable(link.has_ip, link.ap_active, link.ap_rescue);
       if (!reachable) vTaskDelay(pdMS_TO_TICKS(5000));
     }
     if (!reachable) {
@@ -135,8 +136,8 @@ extern "C" void app_main() {
 
   const eh3d::netplan::Plan plan = eh3d::netplan::plan_network(settings, setup, eh3d::store::setup_code(), eh3d::store::mac_tail(), eh3d::store::mac_sum());
   const bool network_ok = eh3d::network::start(settings, plan);
-  if (network_ok && !plan.ap.enabled) {
-    // Without an address after 90 s (no cable, no Wi-Fi it can join) the node would be unreachable: it opens the set-up access point again.
+  if (!plan.ap.enabled) {
+    // Without an address for 90 s, at the start or later (no cable, no Wi-Fi it can join), the node would be unreachable: it opens the set-up access point again.
     eh3d::network::arm_rescue(eh3d::netplan::plan_network(settings, true, eh3d::store::setup_code(), eh3d::store::mac_tail(), eh3d::store::mac_sum()), 90);
   }
   if (!network_ok) ESP_LOGE(kTag, "the network could not be started: the node stays local");

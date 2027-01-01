@@ -4,7 +4,7 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 // EH3D-NODE-BUNGARD-AUX - main/sensors.cpp: the pins and the sensors of the head. GPL-3.0-or-later.
-// Written against ESP-IDF 5.5 and NOT built or run on a board: what the readings mean (the checksums, the scratchpad of the DS18B20, the divider of the NTC, the word of the
+// Written against ESP-IDF 5.5 built by GitHub Actions and NOT run on a board: what the readings mean (the checksums, the scratchpad of the DS18B20, the divider of the NTC, the word of the
 // MLX90614, the median of the laser) is in core/ and is tested on a computer; this file only moves bytes and voltages.
 #include "sensors.hpp"
 
@@ -294,6 +294,7 @@ std::vector<bungard_aux::Rom> wire_roms;
 bool wire_chosen = false;
 bool wire_guess = false;
 bungard_aux::Rom wire_rom{};
+std::mutex roms_lock;  // what was found on the wire is changed by the task that reads the temperature and read by the web server
 
 /// Addresses the sensor of the spindle (MATCH ROM) or, when it is the only one on the wire, all of them (SKIP ROM).
 bool wire_select() {
@@ -311,10 +312,13 @@ bool wire_select() {
 /// Looks for the sensors, takes the spindle's and writes the resolution of the settings into it. Called once, when the wire starts and again when no sensor answers.
 void wire_discover() {
     Wire bus;
-    wire_roms.clear();
-    wire_chosen = false;
-    bungard_aux::search_roms(bus, wire_roms);
-    wire_chosen = bungard_aux::choose_sensor(wire_roms, cfg.temp_rom, wire_rom, wire_guess);
+    std::vector<bungard_aux::Rom> found;
+    bungard_aux::search_roms(bus, found);
+    {
+        std::lock_guard<std::mutex> guard(roms_lock);
+        wire_roms.swap(found);
+        wire_chosen = bungard_aux::choose_sensor(wire_roms, cfg.temp_rom, wire_rom, wire_guess);
+    }
     ESP_LOGI(TAG, "one-wire: %u DS18B20 found, %s", static_cast<unsigned>(wire_roms.size()), wire_chosen ? bungard_aux::rom_text(wire_rom).c_str() : "none chosen");
     if (!wire_chosen || !wire_select()) return;
     wire_write(0x4E);  // WRITE SCRATCHPAD: the alarm bytes and the configuration (the resolution)
@@ -328,6 +332,7 @@ bool ds18b20_read(double& celsius) {
     if (wire_roms.empty() || !wire_chosen) wire_discover();
     if (!wire_chosen) return false;
     if (!wire_select()) {
+        std::lock_guard<std::mutex> guard(roms_lock);
         wire_roms.clear();  // nobody answers: it is looked for again at the next reading
         wire_chosen = false;
         return false;
@@ -507,15 +512,18 @@ void rpm_diagnostics(std::string& quality, std::uint64_t& rejected, int& level_m
 
 std::vector<std::string> temp_sensors_found() {
     std::vector<std::string> out;
+    std::lock_guard<std::mutex> guard(roms_lock);
     for (const auto& r : wire_roms) out.push_back(bungard_aux::rom_text(r));
     return out;
 }
 
 std::string temp_sensor_used() {
+    std::lock_guard<std::mutex> guard(roms_lock);
     return wire_chosen ? bungard_aux::rom_text(wire_rom) : std::string();
 }
 
 bool temp_sensor_ambiguous() {
+    std::lock_guard<std::mutex> guard(roms_lock);
     return wire_chosen && wire_guess;
 }
 

@@ -37,7 +37,7 @@
 
 ## 网页面板
 
-端口 80 为 HTTP，443 为 HTTPS，证书由节点自行生成（模式 `http`、`both`、`https`，默认 `both`）。支持八种语言。角色：管理员（全部）和查看者（只读）。错误密码会被减速，来自未允许网络（`admin_sources`）的请求会被拒绝。在 `https` 模式下，明文 HTTP 只做重定向：任何需要令牌或密钥的路由都不会通过它应答；如果 HTTPS 服务器无法启动，面板保留在 HTTP 上以便修复，但供程序使用的路由保持关闭。只会 HTTP 的程序（包括 EH3D-SERVER）无法再读取状态和测量值。ONVIF 和快照以使用节点自身证书的 `https://` 公布，许多播放器会拒绝该证书。需要这些功能请使用 `both`。RTSP 视频不是 HTTP，不受影响。
+端口 80 为 HTTP，443 为 HTTPS，证书由节点自行生成（模式 `http`、`both`、`https`，默认 `both`）。支持八种语言。角色：管理员（全部）和查看者（只读）。错误密码会被减速，来自未允许网络（`admin_sources`）的请求会被拒绝。在 `https` 模式下，明文 HTTP 只做重定向：任何需要令牌或密钥的路由都不会通过它应答；如果 HTTPS 服务器无法启动，面板保留在 HTTP 上以便修复，但供程序使用的路由保持关闭。只会 HTTP 的程序（包括 EH3D-SERVER）无法再读取状态和测量值。ONVIF 和快照以使用节点自身证书的 `https://` 公布，许多播放器会拒绝该证书。需要这些功能请使用 `both`。RTSP 视频不是 HTTP，不受影响。Web 模式和 `admin_sources` 在面板中没有输入项，只能通过 API 修改。
 
 | 页面 | 含义 |
 |---|---|
@@ -50,7 +50,7 @@
 | System | 重启、恢复出厂、定时重启、时区与 NTP、导出和导入设置（导出文件含密钥类信息，请妥善保管）。主轴旋转或保护输出锁定期间，任何由人发起的重启（重启、恢复出厂、切换槽位、上传固件或从 GitHub 安装）都会被拒绝；定期重启会等待。 |
 | Help / About | 每个页面一个帮助主题。 |
 
-**部分操作需要再次输入密码。** 仅凭已打开的会话不能：创建用户、修改任何密码（包括自己的）、将某人设为管理员、恢复节点出厂设置，也不能进行以下更改：`protect_output`、`protect_latch`、`temp_sensor`、`temp_rom`、`temp_critical_c`、`temp_stale_ms`、`ntc_*`、`rpm_enabled`、`rpm_max`、`rpm_pulses_per_rev`、`rpm_stale_ms`、`rpm_input`、`rpm_edge`、`rpm_auto_threshold`、`rpm_threshold_*`、`stream_brake_*` 的更改，或开启 `stream_allow_plain`、`laser_calibration_enabled`、`allow_unsigned_upload`。节点会要求当前登录者的密码，并由节点自己校验（请求正文中的 `password_again`；修改自己的密码时为 `current`）。错误密码与登录共用同一次数限制，密码从不保存或记录。导出设置（文件包含机密信息；`POST /api/v1/config/export`）、删除用户、修改访问令牌（`token`, `stream_user`, `stream_password`）以及修改网络设置（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`）时同样需要密码。其他设置和收回权限仍照常进行。开启 `server_update_enabled` 或 `aux_token_in_query`、修改 `server_update_key` 时也需要输入密码。
+**部分操作需要再次输入密码。** 仅凭已打开的会话不能：创建用户、修改任何密码（包括自己的）、将某人设为管理员、恢复节点出厂设置，也不能进行以下更改：`protect_output`、`protect_latch`、`temp_sensor`、`temp_rom`、`temp_critical_c`、`temp_stale_ms`、`temp_warn_c`、`temp_hysteresis_c`、`ntc_*`、`rpm_enabled`、`rpm_max`、`rpm_pulses_per_rev`、`rpm_stale_ms`、`rpm_hysteresis`、`rpm_input`、`rpm_edge`、`rpm_auto_threshold`、`rpm_threshold_*`、`stream_brake_*` 的更改，或开启 `stream_allow_plain`、`laser_calibration_enabled`、`allow_unsigned_upload`。节点会要求当前登录者的密码，并由节点自己校验（请求正文中的 `password_again`；修改自己的密码时为 `current`）。错误密码与登录共用同一次数限制，密码从不保存或记录。导出设置（文件包含机密信息；`POST /api/v1/config/export`）、删除用户、修改访问令牌（`token`, `stream_user`, `stream_password`）以及修改网络设置（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`）时同样需要密码。其他设置和收回权限仍照常进行。开启 `server_update_enabled` 或 `aux_token_in_query`、修改 `server_update_key` 时也需要输入密码。
 
 ## 接口
 
@@ -84,8 +84,8 @@ PUT  /api/v1/config head account
 | 键 | 默认值 | 含义 |
 |---|---|---|
 | `name` | `bungard-aux` | 节点名称。 |
-| `address` | — | 固定 IPv4；空为 DHCP。 |
-| `port` | `80` | HTTP 端口。 |
+| `address` | — | 会保存但不生效：地址在“网络”页面设置（`ip.*`）。 |
+| `port` | `80` | 会保存但不生效：面板和 ONVIF 在端口 80（HTTPS 为 443）应答。 |
 | `token` | — | 测量和看摄像头用的令牌。 |
 | `camera_enabled / camera_model` | `on / auto` | 摄像头开关与型号。 |
 | `camera_width x camera_height` | `640 x 480` | 期望的最大尺寸。 |

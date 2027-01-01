@@ -7,7 +7,8 @@ What the firmware does, and what is tested on a computer:
 * A measure comes from several readings: the odd ones are thrown away, and a spread above the limit, a range or too few readings refuse it with the reason.
 * The protect output opens when the spindle is too fast or too hot, when a temperature sensor that is switched on does not answer and, by its wiring, when the node is not running.
 * Without a token the node refuses the measure and the camera; with one, the token is compared in constant time and is never shown or logged. Nothing secret is compiled in.
-* A value out of range in `head.cfg` or an unknown key is reported and the safe default stays.
+* A value out of range or an unknown key in the settings is reported and the safe default stays.
+* The flash is not encrypted: somebody with the board in their hands can read the stored passwords of the Wi-Fi, the token and the keys.
 
 A firmware update is installed only with the signature of the key of the EH3D releases, unless the bench setting `allow_unsigned_upload` (off from the factory) lets an unsigned uploaded file in; flashing by cable checks no signature.
 

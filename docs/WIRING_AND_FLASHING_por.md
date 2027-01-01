@@ -51,13 +51,13 @@ Os pinos da câmara e do W5500 na compilação são os da Waveshare ESP32-S3-ETH
 
 Os comandos abaixo usam o ficheiro `s3-eth`. Para a placa Wi-Fi troque `s3-eth` por `s3-wifi`.
 
-Transfira `eh3d-node-bungard-aux-0.1.5-s3-eth-complete.bin` e `eh3d-node-bungard-aux-0.1.5-s3-eth-complete.bin.sha256` para a mesma pasta a partir da [última release](https://github.com/JuanenRac/EH3D-NODE-BUNGARD-AUX/releases/latest) (0.1.5 à data da escrita; use os nomes mais recentes).
+Transfira `eh3d-node-bungard-aux-0.2.0-s3-eth-complete.bin` e `eh3d-node-bungard-aux-0.2.0-s3-eth-complete.bin.sha256` para a mesma pasta a partir da [última release](https://github.com/JuanenRac/EH3D-NODE-BUNGARD-AUX/releases/latest) (0.2.0 à data da escrita; use os nomes mais recentes).
 
 Verifique a transferência no PowerShell. Os dois valores têm de ser iguais; caso contrário não use o ficheiro.
 
 ```powershell
-(Get-FileHash .\eh3d-node-bungard-aux-0.1.5-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-bungard-aux-0.1.5-s3-eth-complete.bin.sha256
+(Get-FileHash .\eh3d-node-bungard-aux-0.2.0-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-bungard-aux-0.2.0-s3-eth-complete.bin.sha256
 ```
 
 Instale o esptool, ligue a placa com um cabo USB de dados e procure a porta no Gestor de Dispositivos (`COM5` é um exemplo). Se a porta não aparecer, mantenha BOOT, prima RESET e largue BOOT. `flash_id` deve responder antes de gravar.
@@ -65,7 +65,7 @@ Instale o esptool, ligue a placa com um cabo USB de dados e procure a porta no G
 ```powershell
 py -m pip install esptool
 py -m esptool --chip esp32s3 -p COM5 flash_id
-py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-aux-0.1.5-s3-eth-complete.bin
+py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-aux-0.2.0-s3-eth-complete.bin
 ```
 
 O ficheiro `-complete.bin` é gravado no endereço `0x0` e **apaga as definições e utilizadores guardados**. O `-app.bin` serve apenas a página Firmware do painel, com o nó já a funcionar.

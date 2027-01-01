@@ -252,10 +252,13 @@ bungard_aux::LaserLimits laser_limits_now() {
 std::string measure_json_now(int asked) {
     std::vector<bungard_aux::LaserReading> got;
     std::int64_t deadline = esp_timer_get_time() + static_cast<std::int64_t>(settings.laser_timeout_ms) * 1000;
+    // The first reading can be one the sensor finished before the question, with the head somewhere else: it is thrown away.
+    bool old_one_gone = false;
     while (static_cast<int>(got.size()) < asked && esp_timer_get_time() < deadline && settings.laser_enabled) {
         bungard_aux::LaserReading r;
-        if (sensors::laser_read(r)) got.push_back(r);
-        else vTaskDelay(pdMS_TO_TICKS(5));
+        if (!sensors::laser_read(r)) vTaskDelay(pdMS_TO_TICKS(5));
+        else if (!old_one_gone) old_one_gone = true;
+        else got.push_back(r);
     }
     return bungard_aux::json_measure(bungard_aux::measure_distance(got, asked, laser_limits_now()));
 }

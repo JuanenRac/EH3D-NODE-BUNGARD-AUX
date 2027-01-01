@@ -570,6 +570,12 @@ inline Settings parse_settings_over(const Settings& base, const std::string& tex
         s.laser_range_min_mm = Settings{}.laser_range_min_mm;
         s.laser_range_max_mm = Settings{}.laser_range_max_mm;
     }
+    // the video stream (RFC 2435) cannot say a picture larger than 2040 points a side (core/rtp_jpeg.hpp): with the stream on, such a size would give snapshots and no video
+    if (s.rtsp_enabled && (s.camera_width > 2040 || s.camera_height > 2040)) {
+        problems.push_back({0, s.camera_width > 2040 ? "camera_width" : "camera_height", "above 2040 the video stream cannot be sent (switch rtsp_enabled off for it); the default size is used"});
+        s.camera_width = Settings{}.camera_width;
+        s.camera_height = Settings{}.camera_height;
+    }
     // the timing budget must be one the distance mode has (15 ms is for the short mode only)
     if (!budget_valid(s.laser_distance_mode, static_cast<int>(s.laser_timing_budget_ms))) {
         problems.push_back({0, "laser_timing_budget_ms", "not a budget of this distance mode; the default is used"});
