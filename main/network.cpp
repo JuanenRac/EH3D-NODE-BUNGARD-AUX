@@ -363,15 +363,30 @@ int g_rescue_after_s = 0;
 
 // A node with no address (no cable, no Wi-Fi network of its own that it can join) and no access point of its own cannot be reached by anyone, and a person who
 // has just set it up would think it vanished. After a while without an address it opens the set-up access point again, protected with the set-up code.
+bool g_rescue_netif_made = false;    // the interface of the access point is made once, however often it is opened
+bool g_rescue_radio_ready = false;   // the driver was initialised for the rescue access point
+bool g_rescue_started_radio = false; // the radio was off before: closing the access point stops it again
+
 void open_rescue_access_point() {
   const netplan::Plan& plan = g_rescue;
   ESP_LOGW(kTag, "no address after %d s and no access point: opening \"%s\" (password: the set-up code) so the node can be reached", g_rescue_after_s, plan.ap.ssid.c_str());
-  esp_netif_create_default_wifi_ap();
+  std::lock_guard<std::mutex> radio(g_scan_lock);   // not in the middle of a search for networks
+  if (!g_rescue_netif_made) {
+    esp_netif_create_default_wifi_ap();
+    g_rescue_netif_made = true;
+  }
   if (!g_wifi_running) {
-    if (!wifi_setup(g_settings, plan)) return;
+    if (!g_rescue_radio_ready) {
+      if (!wifi_setup(g_settings, plan)) return;
+      g_rescue_radio_ready = true;
+    } else {
+      esp_wifi_set_mode(WIFI_MODE_AP);
+      if (!set_access_point(plan)) return;
+    }
     if (esp_wifi_start() != ESP_OK) { ESP_LOGE(kTag, "the rescue access point could not be started"); return; }
     g_wifi_running = true;
-  } else {
+    g_rescue_started_radio = true;
+  } else if (!g_rescue_started_radio) {
     esp_wifi_set_mode(WIFI_MODE_APSTA);
     if (!set_access_point(plan)) return;
   }
@@ -385,21 +400,49 @@ void open_rescue_access_point() {
   g_status.ap_channel = plan.ap.channel;
 }
 
+bool close_rescue_access_point() {
+  std::lock_guard<std::mutex> radio(g_scan_lock);
+  const esp_err_t result = g_rescue_started_radio ? esp_wifi_stop() : esp_wifi_set_mode(WIFI_MODE_STA);
+  if (result != ESP_OK) { ESP_LOGE(kTag, "the rescue access point could not be closed: %s", esp_err_to_name(result)); return false; }
+  if (g_rescue_started_radio) {
+    g_wifi_running = false;
+    g_rescue_started_radio = false;
+  }
+  g_rescue_open = false;
+  g_ap_clients = 0;
+  ESP_LOGW(kTag, "the node has its address again: the rescue access point is closed");
+  std::lock_guard<std::mutex> guard(g_lock);
+  g_status.ap_active = false;
+  g_status.ap_setup = false;
+  g_status.ap_rescue = false;
+  g_status.ap_ssid.clear();
+  g_status.ap_channel = 0;
+  return true;
+}
+
 // Runs for as long as the node does: a cable that is pulled out hours after the start leaves the node as unreachable as one that was never plugged in.
 void rescue_task(void*) {
   constexpr int kPeriodS = 5;
-  reach::RescueWatch watch(g_rescue_after_s);
+  constexpr int kCloseAfterS = 60, kCloseBusyAfterS = 600;
   for (;;) {
-    vTaskDelay(pdMS_TO_TICKS(kPeriodS * 1000));
-    bool reachable;
-    {
-      std::lock_guard<std::mutex> guard(g_lock);
-      reachable = g_status.has_ip || g_status.ap_active;
+    reach::RescueWatch watch(g_rescue_after_s);
+    for (;;) {
+      vTaskDelay(pdMS_TO_TICKS(kPeriodS * 1000));
+      bool reachable;
+      {
+        std::lock_guard<std::mutex> guard(g_lock);
+        reachable = g_status.has_ip || g_status.ap_active;
+      }
+      if (watch.update(reachable, kPeriodS)) break;
     }
-    if (watch.update(reachable, kPeriodS)) break;
+    open_rescue_access_point();
+    if (!g_rescue_open) continue;   // it could not be opened: watched, and tried, again
+    reach::RescueClose back(kCloseAfterS, kCloseBusyAfterS);
+    for (;;) {
+      vTaskDelay(pdMS_TO_TICKS(kPeriodS * 1000));
+      if (back.update(has_ip(), g_ap_clients > 0, kPeriodS) && close_rescue_access_point()) break;
+    }
   }
-  open_rescue_access_point();
-  vTaskDelete(nullptr);
 }
 #endif  // EH3D_NET_WIFI
 }  // namespace
