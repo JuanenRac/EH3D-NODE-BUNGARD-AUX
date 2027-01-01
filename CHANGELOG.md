@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.1] - Settable head pins, spindle run input and safer panel and video (not tried on a board)
+
+**Head:** its pins are settings of the node, and the node can be told that the spindle is ordered to turn.
+
+**Safety:** the latch of the protect output survives a restart, and restarts and updates from the panel look at the spindle first.
+
+**Network, video and security:** the rescue access point opens and closes as it should, the video address is right on Wi-Fi and routes with a token do not answer over plain HTTP in https mode.
+
+This version was not tried on a board or a sensor.
+
 ### Added
 
 - **The node can be told that the spindle is ordered to turn (not built or tried on a board):** a new run input (`spindle_run_gpio`, not wired from the factory, `spindle_run_active_low`) lets the self-check raise `AUX-R03` on a stalled spindle, and with `rpm_require_pulses` (off from the factory) the protect output opens (`no_pulses`) when no pulse has come `rpm_start_ms` after the order; it stays open until the order is removed. Restarts also wait while the spindle is ordered. Take the signal before the protect contact.
