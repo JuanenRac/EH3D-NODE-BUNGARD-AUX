@@ -186,7 +186,7 @@ Le impostazioni sono conservate nella flash come un unico documento e si modific
 | `temp_warn_c / temp_critical_c` | `55 / 70` | 20 - 200 | l'avviso e il livello a cui si apre l'uscita di protezione |
 | `protect_output` | `on` | on / off | l'uscita di protezione funziona; disattivala solo sul banco |
 | `stream_user / stream_password` | `viewer / none` | 8 - 64 | l'accesso di RTSP e ONVIF; senza password non servono nessuno |
-| `rtsp_port` | `554` | 1 - 65535 | la porta del server RTSP (quella del server web è `port`) |
+| `rtsp_port` | `554` | 1 - 65535 | la porta del server RTSP |
 
 ## 🚀 Avvio rapido
 

@@ -50,7 +50,7 @@ HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo
 | System | Riavvio, ripristino di fabbrica, riavvio periodico, fuso orario e NTP, esportazione e importazione delle impostazioni (l'esportazione contiene segreti: tenerla privata). Ogni riavvio chiesto da una persona (riavvio, ripristino di fabbrica, altro slot, caricamento di un firmware o installazione da GitHub) è rifiutato mentre il mandrino gira o l'uscita di protezione è trattenuta; il riavvio periodico aspetta. |
 | Help / About | Un argomento di aiuto per ogni pagina. |
 
-**Alcune azioni richiedono di nuovo la password.** La sola sessione aperta non basta per: creare un utente, cambiare qualsiasi password (anche la propria), rendere qualcuno amministratore, ripristinare il nodo alle impostazioni di fabbrica o modificare `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `temp_warn_c`, `temp_hysteresis_c`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_hysteresis`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, o l'attivazione di `stream_allow_plain`, `laser_calibration_enabled` o `allow_unsigned_upload`. Il nodo chiede la password della persona che ha effettuato l'accesso e la verifica da sé (`password_again` nel corpo della richiesta; `current` quando si cambia la propria password). Le password errate contano nello stesso limite dell'accesso, e la password non viene mai salvata né registrata. Viene richiesta anche per esportare le impostazioni (il file contiene i segreti; `POST /api/v1/config/export`), eliminare un utente, cambiare il token di accesso (`token`, `stream_user`, `stream_password`) e cambiare un'impostazione di rete (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). Le altre impostazioni si salvano come prima, così come togliere un diritto. È richiesta anche per attivare `server_update_enabled` o `aux_token_in_query` e per cambiare `server_update_key`.
+**Alcune azioni richiedono di nuovo la password.** La sola sessione aperta non basta per: creare un utente, cambiare qualsiasi password (anche la propria), rendere qualcuno amministratore, ripristinare il nodo alle impostazioni di fabbrica o modificare `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `temp_warn_c`, `temp_hysteresis_c`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_hysteresis`, `rpm_require_pulses`, `rpm_start_ms`, `spindle_run_*`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, o l'attivazione di `stream_allow_plain`, `laser_calibration_enabled` o `allow_unsigned_upload`. Il nodo chiede la password della persona che ha effettuato l'accesso e la verifica da sé (`password_again` nel corpo della richiesta; `current` quando si cambia la propria password). Le password errate contano nello stesso limite dell'accesso, e la password non viene mai salvata né registrata. Viene richiesta anche per esportare le impostazioni (il file contiene i segreti; `POST /api/v1/config/export`), eliminare un utente, cambiare il token di accesso (`token`, `stream_user`, `stream_password`) e cambiare un'impostazione di rete (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). Le altre impostazioni si salvano come prima, così come togliere un diritto. È richiesta anche per attivare `server_update_enabled` o `aux_token_in_query` e per cambiare `server_update_key`.
 
 ## Interfacce
 
@@ -131,7 +131,7 @@ Codici di autodiagnosi (in `selfcheck_codes`; il verdetto è `ok`, `warn` o `fai
 | `AUX-L05` | info | Calibrazione consentita. |
 | `AUX-R01` | warn | Impulsi disturbati. |
 | `AUX-R02` | fail | Sopra `rpm_max`. |
-| `AUX-R03` | fail | Comandato a girare ma legge 0 giri. Solo nel simulatore: il nodo non sa se il mandrino è stato comandato. |
+| `AUX-R03` | fail | Comandato a girare da più di `rpm_start_ms` e legge 0 giri. Serve l'ingresso marcia (`spindle_run_gpio`); con `rpm_require_pulses` si apre anche la protezione (`no_pulses`) e resta aperta finché il comando non viene tolto. |
 | `AUX-R04` | fail | Misura di velocità attiva senza pin. |
 | `AUX-T01` | fail | Il sensore di temperatura non legge. |
 | `AUX-T02` | warn | Mandrino tiepido. |
@@ -150,7 +150,7 @@ Risposte delle richieste:
 | Codice | Significato |
 |---|---|
 | `too_few / too_noisy / out_of_range / no_readings` | Misura non utilizzabile (`why`). |
-| `too_fast / hot / sensor_silent` | Perché la protezione è aperta. |
+| `too_fast / hot / sensor_silent / no_pulses` | Perché la protezione è aperta. |
 | `409 still_active` | La causa c'è ancora. |
 | `400 bad_request + key` | Una parola non va bene. |
 | `503 no camera / no picture / no_light` | Manca la telecamera o l'anello. |

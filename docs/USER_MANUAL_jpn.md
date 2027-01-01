@@ -50,7 +50,7 @@ Bungard CCD ドリル機のヘッドに載せる ESP32-S3 用ファームウェ�
 | System | 再起動、工場出荷状態への初期化、定期再起動、タイムゾーンと NTP、設定のエクスポートとインポート（エクスポートには秘密情報が含まれるため非公開にしてください）。人が要求する再起動（再起動、工場出荷状態へのリセット、別スロット、ファームウェアのアップロード、GitHub からのインストール）は、スピンドルの回転中や保護出力の保持中は拒否されます。定期再起動は待機します。 |
 | Help / About | 各ページのヘルプ項目。 |
 
-**一部の操作ではパスワードの再入力が必要です。** ログイン中のセッションだけでは、次のことはできません：ユーザーの作成、パスワードの変更（自分のものも含む）、管理者権限の付与、工場出荷状態への初期化、そして`protect_output`、`protect_latch`、`temp_sensor`、`temp_rom`、`temp_critical_c`、`temp_stale_ms`、`temp_warn_c`、`temp_hysteresis_c`、`ntc_*`、`rpm_enabled`、`rpm_max`、`rpm_pulses_per_rev`、`rpm_stale_ms`、`rpm_hysteresis`、`rpm_input`、`rpm_edge`、`rpm_auto_threshold`、`rpm_threshold_*`、`stream_brake_*` の変更、または `stream_allow_plain`、`laser_calibration_enabled`、`allow_unsigned_upload` の有効化。ノードがログインしているユーザーのパスワードを求め、ノード自身が確認します（リクエスト本文の `password_again`。自分のパスワードを変える場合は `current`）。誤ったパスワードはログインと同じ回数制限に数えられ、パスワードは保存も記録もされません。設定のエクスポート（ファイルには秘密情報が含まれます。`POST /api/v1/config/export`）、ユーザーの削除、アクセストークン（`token`, `stream_user`, `stream_password`）の変更、ネットワーク設定（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`）の変更でも再入力が必要です。ほかの設定と権限の取り下げはこれまでどおりです。`server_update_enabled` または `aux_token_in_query` の有効化と `server_update_key` の変更でも求められます。
+**一部の操作ではパスワードの再入力が必要です。** ログイン中のセッションだけでは、次のことはできません：ユーザーの作成、パスワードの変更（自分のものも含む）、管理者権限の付与、工場出荷状態への初期化、そして`protect_output`、`protect_latch`、`temp_sensor`、`temp_rom`、`temp_critical_c`、`temp_stale_ms`、`temp_warn_c`、`temp_hysteresis_c`、`ntc_*`、`rpm_enabled`、`rpm_max`、`rpm_pulses_per_rev`、`rpm_stale_ms`、`rpm_hysteresis`、`rpm_require_pulses`、`rpm_start_ms`、`spindle_run_*`、`rpm_input`、`rpm_edge`、`rpm_auto_threshold`、`rpm_threshold_*`、`stream_brake_*` の変更、または `stream_allow_plain`、`laser_calibration_enabled`、`allow_unsigned_upload` の有効化。ノードがログインしているユーザーのパスワードを求め、ノード自身が確認します（リクエスト本文の `password_again`。自分のパスワードを変える場合は `current`）。誤ったパスワードはログインと同じ回数制限に数えられ、パスワードは保存も記録もされません。設定のエクスポート（ファイルには秘密情報が含まれます。`POST /api/v1/config/export`）、ユーザーの削除、アクセストークン（`token`, `stream_user`, `stream_password`）の変更、ネットワーク設定（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`）の変更でも再入力が必要です。ほかの設定と権限の取り下げはこれまでどおりです。`server_update_enabled` または `aux_token_in_query` の有効化と `server_update_key` の変更でも求められます。
 
 ## インターフェース
 
@@ -131,7 +131,7 @@ PUT  /api/v1/config head account
 | `AUX-L05` | info | 校正が許可されている。 |
 | `AUX-R01` | warn | 回転パルスにノイズ。 |
 | `AUX-R02` | fail | `rpm_max` 超過。 |
-| `AUX-R03` | fail | 回転指令中だが 0 rpm。シミュレーターのみ：ノードはスピンドルが指令されたかどうかを知りません。 |
+| `AUX-R03` | fail | `rpm_start_ms` を超えて回転指令中なのに 0 rpm。運転入力（`spindle_run_gpio`）が必要です。`rpm_require_pulses` では保護出力も開き（`no_pulses`）、指令が外れるまで開いたままです。 |
 | `AUX-R04` | fail | 速度計測がオンなのにピンがありません。 |
 | `AUX-T01` | fail | 温度センサーが読めない。 |
 | `AUX-T02` | warn | スピンドルが温かい。 |
@@ -150,7 +150,7 @@ PUT  /api/v1/config head account
 | コード | 意味 |
 |---|---|
 | `too_few / too_noisy / out_of_range / no_readings` | 測定値が使えない（`why`）。 |
-| `too_fast / hot / sensor_silent` | 保護出力が開いている理由。 |
+| `too_fast / hot / sensor_silent / no_pulses` | 保護出力が開いている理由。 |
 | `409 still_active` | 原因がまだ残っている。 |
 | `400 bad_request + key` | 指定語が不正。 |
 | `503 no camera / no picture / no_light` | カメラまたはリングがない。 |

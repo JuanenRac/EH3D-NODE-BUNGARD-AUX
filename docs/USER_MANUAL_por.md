@@ -50,7 +50,7 @@ HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo
 | System | Reinício, reposição de fábrica, reinício periódico, fuso horário e NTP, exportar e importar definições (a exportação contém segredos: guarde-a em privado). Qualquer reinício pedido por uma pessoa (reiniciar, repor de fábrica, outra ranhura, enviar um firmware ou instalá-lo do GitHub) é recusado enquanto o eixo-árvore roda ou a saída de proteção está retida; o reinício periódico espera. |
 | Help / About | Um tópico de ajuda por página. |
 
-**Algumas ações pedem novamente a palavra-passe.** A sessão aberta não basta para: criar um utilizador, alterar qualquer palavra-passe (a própria também), tornar alguém administrador, repor o nó de fábrica ou alterar `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `temp_warn_c`, `temp_hysteresis_c`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_hysteresis`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, ou ativar `stream_allow_plain`, `laser_calibration_enabled` ou `allow_unsigned_upload`. O nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido; `current` ao alterar a própria palavra-passe). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. Também é pedida para exportar as definições (o ficheiro contém os segredos; `POST /api/v1/config/export`), eliminar um utilizador, alterar o token de acesso (`token`, `stream_user`, `stream_password`) e alterar uma definição de rede (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). As restantes definições são guardadas como antes, tal como retirar um direito. Também é pedida para ativar `server_update_enabled` ou `aux_token_in_query` e para alterar `server_update_key`.
+**Algumas ações pedem novamente a palavra-passe.** A sessão aberta não basta para: criar um utilizador, alterar qualquer palavra-passe (a própria também), tornar alguém administrador, repor o nó de fábrica ou alterar `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `temp_warn_c`, `temp_hysteresis_c`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_hysteresis`, `rpm_require_pulses`, `rpm_start_ms`, `spindle_run_*`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, ou ativar `stream_allow_plain`, `laser_calibration_enabled` ou `allow_unsigned_upload`. O nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido; `current` ao alterar a própria palavra-passe). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. Também é pedida para exportar as definições (o ficheiro contém os segredos; `POST /api/v1/config/export`), eliminar um utilizador, alterar o token de acesso (`token`, `stream_user`, `stream_password`) e alterar uma definição de rede (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). As restantes definições são guardadas como antes, tal como retirar um direito. Também é pedida para ativar `server_update_enabled` ou `aux_token_in_query` e para alterar `server_update_key`.
 
 ## Interfaces
 
@@ -131,7 +131,7 @@ Códigos de autoverificação (em `selfcheck_codes`; o veredicto é `ok`, `warn`
 | `AUX-L05` | info | Calibração permitida. |
 | `AUX-R01` | warn | Impulsos com ruído. |
 | `AUX-R02` | fail | Acima de `rpm_max`. |
-| `AUX-R03` | fail | Mandada rodar mas lê 0 rpm. Só no simulador: o nó não sabe se o eixo-árvore foi mandado rodar. |
+| `AUX-R03` | fail | Mandada rodar há mais de `rpm_start_ms` e lê 0 rpm. Precisa da entrada de marcha (`spindle_run_gpio`); com `rpm_require_pulses` a proteção também abre (`no_pulses`) e fica aberta até a ordem ser retirada. |
 | `AUX-R04` | fail | Medição de velocidade ligada sem pino. |
 | `AUX-T01` | fail | O sensor de temperatura não lê. |
 | `AUX-T02` | warn | Árvore morna. |
@@ -150,7 +150,7 @@ Respostas dos pedidos:
 | Código | Significado |
 |---|---|
 | `too_few / too_noisy / out_of_range / no_readings` | A medição não serve (`why`). |
-| `too_fast / hot / sensor_silent` | Porque a proteção está aberta. |
+| `too_fast / hot / sensor_silent / no_pulses` | Porque a proteção está aberta. |
 | `409 still_active` | A causa mantém-se. |
 | `400 bad_request + key` | Uma palavra não serve. |
 | `503 no camera / no picture / no_light` | Falta a câmara ou o anel. |

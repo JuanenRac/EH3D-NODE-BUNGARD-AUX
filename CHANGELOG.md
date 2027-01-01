@@ -4,12 +4,18 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **The node can be told that the spindle is ordered to turn (not built or tried on a board):** a new run input (`spindle_run_gpio`, not wired from the factory, `spindle_run_active_low`) lets the self-check raise `AUX-R03` on a stalled spindle, and with `rpm_require_pulses` (off from the factory) the protect output opens (`no_pulses`) when no pulse has come `rpm_start_ms` after the order; it stays open until the order is removed. Restarts also wait while the spindle is ordered. Take the signal before the protect contact.
+
 ### Changed
 
 - **The pins of the head are settings of the node (tested on a computer, not on a board):** speed sensor, protect output, ring of LEDs, laser I2C, DS18B20 and NTC pins are set on the Head page of the panel (`rpm_gpio`, `rpm_analog_gpio`, `protect_gpio`, `light_gpio`, `i2c_sda_gpio`, `i2c_scl_gpio`, `onewire_gpio`, `ntc_gpio`; -1: not wired), checked against the pins of the board and kept in flash; a change needs a restart. The menuconfig values are only what a node starts with while nothing is stored. A node that goes from an image you built with your own pins to an image built without them before it has started once with this version must be given the pins again.
 
 ### Fixed
 
+- The README files and the example no longer say that `port` is the port of the web server: it is stored and not applied.
+- The example settings file reads with no problem again: its note about `port` is on a line of its own, not after the value.
 - **Being reached (tested by reading the sources and on a computer, not on a board):** the rescue access point is now opened after 90 seconds without an address at any moment, not only at the start, and a new image is not confirmed because that access point is up.
 - The set-up code is printed on the USB console only: it is no longer written to the log that the panel shows. The first set-up stores the settings before it creates the administrator, and says when they could not be stored.
 - Changing `temp_warn_c`, `temp_hysteresis_c` or `rpm_hysteresis` asks for the password again.

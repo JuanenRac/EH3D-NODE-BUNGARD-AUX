@@ -34,6 +34,7 @@ bool laser_collect(int count, std::uint32_t timeout_ms, std::vector<bungard_aux:
 bool laser_set_xtalk(double cps);
 
 /// The turns per minute of the spindle, from the pulses counted in the interrupt.
+bool spindle_run_ordered();   // the run input of the spindle; false with no pin
 double rpm_now();
 
 /// The temperature of the spindle in degrees. False when the sensor does not answer.

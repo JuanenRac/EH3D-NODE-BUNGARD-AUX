@@ -104,7 +104,7 @@ inline Problems validate(const Settings& s) {
 // The members of the `head` object (the caller opens the object). `secrets`: true writes the token and the password of the stream (for flash storage); false replaces them with `_set` flags.
 inline void head_write(json::Writer& w, const bungard_aux::Settings& h, bool secrets) {
   w.field("rpm_gpio", h.rpm_gpio).field("rpm_analog_gpio", h.rpm_analog_gpio).field("protect_gpio", h.protect_gpio).field("light_gpio", h.light_gpio)
-      .field("i2c_sda_gpio", h.i2c_sda_gpio).field("i2c_scl_gpio", h.i2c_scl_gpio).field("onewire_gpio", h.onewire_gpio).field("ntc_gpio", h.ntc_gpio);
+      .field("i2c_sda_gpio", h.i2c_sda_gpio).field("i2c_scl_gpio", h.i2c_scl_gpio).field("onewire_gpio", h.onewire_gpio).field("ntc_gpio", h.ntc_gpio).field("spindle_run_gpio", h.spindle_run_gpio);
   w.field("camera_enabled", h.camera_enabled).field("camera_model", bungard_aux::model_text(h.camera_model)).field("camera_width", static_cast<int>(h.camera_width))
       .field("camera_height", static_cast<int>(h.camera_height)).field("camera_quality", static_cast<int>(h.camera_quality)).field("camera_fps_max", static_cast<int>(h.camera_fps_max));
   w.field("camera_hmirror", h.camera_hmirror).field("camera_vflip", h.camera_vflip).field("camera_brightness", h.camera_brightness).field("camera_contrast", h.camera_contrast)
@@ -123,6 +123,7 @@ inline void head_write(json::Writer& w, const bungard_aux::Settings& h, bool sec
   w.field("light_enabled", h.light_enabled).field("light_leds", static_cast<long long>(h.light_leds)).field("light_level", static_cast<long long>(h.light_level))
       .field("light_max_level", static_cast<long long>(h.light_max_level)).field("light_tone", bungard_aux::tone_text(h.light_tone)).field("light_auto_off_s", static_cast<long long>(h.light_auto_off_s))
       .field("light_on_at_start", h.light_on_at_start).field("light_order", h.light_order == bungard_aux::ColourOrder::Rgb ? "rgb" : "grb");
+  w.field("spindle_run_active_low", h.spindle_run_active_low).field("rpm_require_pulses", h.rpm_require_pulses).field("rpm_start_ms", static_cast<long long>(h.rpm_start_ms));
   w.field("rpm_enabled", h.rpm_enabled).field("rpm_pulses_per_rev", static_cast<long long>(h.rpm_pulses_per_rev)).field("rpm_max", static_cast<long long>(h.rpm_max))
       .field("rpm_stale_ms", static_cast<long long>(h.rpm_stale_ms))
       .field("rpm_input", bungard_aux::rpm_input_text(h.rpm_input)).field("rpm_edge", bungard_aux::rpm_edge_text(h.rpm_edge)).field("rpm_auto_threshold", h.rpm_auto_threshold)

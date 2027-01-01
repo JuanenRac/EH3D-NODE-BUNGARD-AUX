@@ -186,7 +186,7 @@ EH3D-NODE-BUNGARD-AUX は Bungard CCD 機械のドリルヘッドのノードで
 | `temp_warn_c / temp_critical_c` | `55 / 70` | 20 - 200 | 警告と、保護出力が開くレベル |
 | `protect_output` | `on` | on / off | 保護出力が動作。作業台でのみオフに |
 | `stream_user / stream_password` | `viewer / none` | 8 - 64 | RTSP と ONVIF のログイン。パスワードがなければ誰にも提供しない |
-| `rtsp_port` | `554` | 1 - 65535 | RTSP サーバーのポート（Web サーバーのポートは `port`） |
+| `rtsp_port` | `554` | 1 - 65535 | RTSP サーバーのポート |
 
 ## 🚀 クイックスタート
 

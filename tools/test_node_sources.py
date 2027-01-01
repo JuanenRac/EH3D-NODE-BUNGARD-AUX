@@ -71,6 +71,14 @@ class UnwiredFunctions(unittest.TestCase):
     def test_the_hardware_note_does_not_say_the_spindle_was_seen(self):
         self.assertNotIn("only after the node has seen the spindle", read("docs/HARDWARE.md"))
 
+class SpindleRunInput(unittest.TestCase):
+    def test_the_node_feeds_the_order_of_the_spindle_to_the_output_and_the_check(self):
+        head = read("main/head.cpp")
+        self.assertIn("run_order.update(sensors::spindle_run_ordered(), now_ms);", head)
+        self.assertIn("protect_latch.live(), overdue && rpm <= 0.0)", head)
+        self.assertLess(head.index("s.spindle_ordered = run_overdue;"), head.index("apply_self_check(s, settings)"))
+        self.assertIn("in.pull_down_en = GPIO_PULLDOWN_ENABLE;", read("main/sensors.cpp"))
+
 class LatchThroughARestart(unittest.TestCase):
     def test_the_latch_is_read_at_the_start_and_saved_when_it_changes(self):
         head = read("main/head.cpp")

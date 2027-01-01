@@ -186,7 +186,7 @@ Die Einstellungen liegen als ein einziges Dokument im Flash und werden auf der S
 | `temp_warn_c / temp_critical_c` | `55 / 70` | 20 - 200 | die Warnstufe und die Stufe, bei der der Schutzausgang öffnet |
 | `protect_output` | `on` | on / off | der Schutzausgang arbeitet; nur auf dem Prüfstand ausschalten |
 | `stream_user / stream_password` | `viewer / none` | 8 - 64 | die Anmeldung von RTSP und ONVIF; ohne Passwort bedienen sie niemanden |
-| `rtsp_port` | `554` | 1 - 65535 | der Port des RTSP-Servers (der des Webservers ist `port`) |
+| `rtsp_port` | `554` | 1 - 65535 | der Port des RTSP-Servers |
 
 ## 🚀 Schnellstart
 
