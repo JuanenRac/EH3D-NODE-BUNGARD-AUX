@@ -3,7 +3,8 @@
 # the link (empty address: DHCP). The token is needed to measure and to see the camera; without a token the node only answers /api/status.
 name = bungard-aux
 address =
-port = 80                      # stored but not applied: the panel and ONVIF answer on 80 (443 for HTTPS)
+# port is stored but not applied: the panel and ONVIF answer on 80 (443 for HTTPS). A comment goes on a line of its own.
+port = 80
 token =
 
 # the camera of the head (MJPEG on /stream): camera_model is auto, ov2640 or ov5640; the size is the largest one that the sensor can do and that is not larger than width x height
