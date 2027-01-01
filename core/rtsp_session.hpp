@@ -10,6 +10,7 @@
 // of the pictures has to do next.
 #pragma once
 
+#include <cstdint>
 #include <cstdio>
 #include <string>
 
@@ -104,6 +105,13 @@ struct RtspConfig {
 enum class Login { None, Failed, Ok };
 
 /// One RTSP session of one connection.
+/// Whether a connection of RTSP is to be closed for silence. One that never got to play has `setup_limit_us` from its start. A picture sent by UDP does not tell that nobody
+/// receives it, so such a player has to keep talking: the time announced to it (`timeout_s`) and half as much again. By TCP a player that is gone makes the sending fail.
+inline bool rtsp_silent_too_long(bool played, bool playing_udp, std::int64_t now_us, std::int64_t born_us, std::int64_t heard_us, std::int64_t setup_limit_us, int timeout_s) {
+    if (!played) return now_us - born_us > setup_limit_us;
+    return playing_udp && now_us - heard_us > static_cast<std::int64_t>(timeout_s) * 1500000;
+}
+
 class RtspSession {
 public:
     RtspSession(const RtspConfig& cfg, const std::string& nonce, const std::string& session_id) : cfg_(cfg), nonce_(nonce), session_id_(session_id) {}

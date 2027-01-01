@@ -13,7 +13,7 @@ EH3D-NODE-BUNGARD-AUX is written for an ESP32-S3 board with a wired network port
 
 ## The protect output
 
-The output is low at start-up and stays low whenever the node is not running, so a loss of power or a crash opens the stop line. It goes high only after the node has seen the spindle inside its limits. It is a help, not a safety function: the hardware stop button of the machine stays as it is.
+The output is low at start-up and stays low whenever the node is not running, so a loss of power or a crash opens the stop line. It goes high at the first look that finds no cause to open it. A speed sensor that gives no pulses reads 0 rpm, which is not a cause: with no temperature sensor the output then allows the spindle to turn without the node having seen it. It is a help, not a safety function: the hardware stop button of the machine stays as it is.
 
 ## The laser and the table
 

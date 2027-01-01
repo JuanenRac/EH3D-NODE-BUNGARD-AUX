@@ -37,7 +37,7 @@ Holding BOOT for 8 s within the first 30 s after power-up erases settings and us
 
 ## Web panel
 
-HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (mode `http`, `both` or `https`; `both` by default). Eight languages. Roles: administrator (everything) and viewer (reads). Wrong passwords are slowed down, and requests from outside the allowed networks (`admin_sources`) are refused.
+HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (mode `http`, `both` or `https`; `both` by default). Eight languages. Roles: administrator (everything) and viewer (reads). Wrong passwords are slowed down, and requests from outside the allowed networks (`admin_sources`) are refused. In `https` mode plain HTTP only redirects: no route that asks for a token or a key answers over it, and if the HTTPS server cannot start, the panel stays on plain HTTP to be repaired while the routes of the programs stay closed. A program that speaks HTTP alone, EH3D-SERVER among them, can no longer read the state or the measures. ONVIF and the snapshot are announced as `https://` with the node's own certificate, which many viewers refuse. Use `both` for those. The RTSP video is not HTTP and does not change.
 
 | Page | Meaning |
 |---|---|
@@ -47,7 +47,7 @@ HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (m
 | Users | Create, change and delete users and roles; change your own password (8 to 64 characters). |
 | Firmware / Update | The two firmware slots; upload an image, install from the GitHub release, switch or copy a slot. |
 | Log | The log of the node. |
-| System | Restart, factory reset, periodic restart, time zone and NTP, export and import of settings (the export holds secrets: keep it private). |
+| System | Restart, factory reset, periodic restart, time zone and NTP, export and import of settings (the export holds secrets: keep it private). Every restart a person asks for (restart, factory reset, another slot, a firmware upload or an installation from GitHub) is refused while the spindle turns or the protect output is held; the periodic restart waits. |
 | Help / About | A help topic for each page. |
 
 **Some things ask for the password again.** An open session alone is not enough for: creating a user, changing any password (your own too), making somebody an administrator, resetting the node to factory settings, or changing `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, or switching on `stream_allow_plain`, `laser_calibration_enabled` or `allow_unsigned_upload`. The node asks for the password of the person signed in and checks it itself (`password_again` in the body of the request; `current` when you change your own password). Wrong passwords count against the same limit as the sign-in, and the password is never stored or logged. It also asks to export the settings (the file holds the secrets; `POST /api/v1/config/export`), to delete a user, to change the access token (`token`, `stream_user`, `stream_password`) and to change a network setting (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). Every other setting is saved as before, and so is taking a right away. It is also asked to switch on `server_update_enabled` or `aux_token_in_query` and to change `server_update_key`.
@@ -56,7 +56,7 @@ HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (m
 
 `/api/status` is always answered. The other requests need the token as `Authorization: Bearer` (`?token=` is read only with `aux_token_in_query` on, off from the factory: an address may end up in logs). Details in CONTRACT.md.
 
-**Update sent by EH3D-SERVER** (off from the factory): `GET /api/v1/server-update` and `POST /api/v1/server-update/image`, with no sign-in. Each request carries a proof made with the key of this node and a single-use nonce. The image is installed only with the signature of the releases, for this board and newer, and it is refused while the spindle turns or the protect output is held. In HTTPS mode these two routes also answer on plain HTTP while the setting is on. Tested on a computer only.
+**Update sent by EH3D-SERVER** (off from the factory): `GET /api/v1/server-update` and `POST /api/v1/server-update/image`, with no sign-in. Each request carries a proof made with the key of this node and a single-use nonce. The image is installed only with the signature of the releases, for this board and newer, and it is refused while the spindle turns or the protect output is held. In `https` mode these two routes answer over HTTPS only: register the node in EH3D-SERVER with the scheme `https` and confirm the fingerprint of its certificate. Tested on a computer only.
 
 | Request | Meaning |
 |---|---|
@@ -95,7 +95,7 @@ Edited on the panel; the keys are those of `head.cfg.example`, which lists all o
 | `stream_brake_tries` | `5` | Wrong logins before a source is blocked. |
 | `laser_samples / laser_offset_mm` | `7 / 0` | Readings per measure and offset above the tool tip. |
 | `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | Trusted distance, mm. |
-| `laser_sigma_max_mm` | `0.15` | Largest spread accepted, mm. |
+| `laser_sigma_max_mm` | `0.15` | Largest spread accepted, mm. The sensor of the node gives whole millimetres, so a spread of up to 1 mm is always accepted and none below 0.29 mm is reported. |
 | `laser_calibration_enabled` | `off` | Allow laser calibration. |
 | `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | Pulses per turn and alarm speed. |
 | `rpm_input` | `digital` | `digital` or `analog` input. |
@@ -131,13 +131,15 @@ Self-check codes (in `selfcheck_codes`; the verdict is `ok`, `warn` or `fail`):
 | `AUX-L05` | info | Calibration allowed. |
 | `AUX-R01` | warn | Noisy speed pulses. |
 | `AUX-R02` | fail | Above `rpm_max`. |
-| `AUX-R03` | fail | Ordered to turn but reads 0 rpm. |
+| `AUX-R03` | fail | Ordered to turn but reads 0 rpm. Only in the simulator: the node does not know whether the spindle was ordered. |
+| `AUX-R04` | fail | Speed measurement on with no pin. |
 | `AUX-T01` | fail | Temperature sensor gives no reading. |
 | `AUX-T02` | warn | Spindle warm. |
 | `AUX-T03` | fail | Spindle hot. |
 | `AUX-T04` | warn | Several sensors and none chosen (`temp_rom`). |
 | `AUX-P01` | warn | Protect output switched off. |
 | `AUX-P02` | warn | Protect output open. |
+| `AUX-P03` | fail | Protect output on with no pin. |
 | `AUX-S01` | warn | LED ring not found. |
 | `AUX-S02` | warn | No token. |
 | `AUX-S03` | info | RTSP/ONVIF on without password. |

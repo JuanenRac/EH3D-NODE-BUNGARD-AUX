@@ -37,7 +37,7 @@ Tenere premuto BOOT per 8 s entro i primi 30 s dall'accensione cancella impostaz
 
 ## Pannello web
 
-HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo `http`, `both` o `https`; predefinito `both`). Otto lingue. Ruoli: amministratore (tutto) e lettore (solo lettura). Le password errate vengono rallentate e le richieste da reti non consentite (`admin_sources`) rifiutate.
+HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo `http`, `both` o `https`; predefinito `both`). Otto lingue. Ruoli: amministratore (tutto) e lettore (solo lettura). Le password errate vengono rallentate e le richieste da reti non consentite (`admin_sources`) rifiutate. Nel modo `https` l'HTTP in chiaro reindirizza soltanto: nessuna rotta che chiede un token o una chiave vi risponde, e se il server HTTPS non può avviarsi il pannello resta in HTTP per essere riparato mentre le rotte dei programmi restano chiuse. Un programma che parla solo HTTP, EH3D-SERVER compreso, non può più leggere lo stato né le misure. ONVIF e la foto sono annunciati come `https://` con il certificato del nodo, che molti lettori rifiutano. Per questi usa `both`. Il video RTSP non è HTTP e non cambia.
 
 | Pagina | Significato |
 |---|---|
@@ -47,7 +47,7 @@ HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo
 | Users | Creare, modificare ed eliminare utenti e ruoli; cambiare la propria password (da 8 a 64 caratteri). |
 | Firmware / Update | I due slot del firmware; caricare un'immagine, installare dalla release di GitHub, cambiare o copiare slot. |
 | Log | Il registro del nodo. |
-| System | Riavvio, ripristino di fabbrica, riavvio periodico, fuso orario e NTP, esportazione e importazione delle impostazioni (l'esportazione contiene segreti: tenerla privata). |
+| System | Riavvio, ripristino di fabbrica, riavvio periodico, fuso orario e NTP, esportazione e importazione delle impostazioni (l'esportazione contiene segreti: tenerla privata). Ogni riavvio chiesto da una persona (riavvio, ripristino di fabbrica, altro slot, caricamento di un firmware o installazione da GitHub) è rifiutato mentre il mandrino gira o l'uscita di protezione è trattenuta; il riavvio periodico aspetta. |
 | Help / About | Un argomento di aiuto per ogni pagina. |
 
 **Alcune azioni richiedono di nuovo la password.** La sola sessione aperta non basta per: creare un utente, cambiare qualsiasi password (anche la propria), rendere qualcuno amministratore, ripristinare il nodo alle impostazioni di fabbrica o modificare `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, o l'attivazione di `stream_allow_plain`, `laser_calibration_enabled` o `allow_unsigned_upload`. Il nodo chiede la password della persona che ha effettuato l'accesso e la verifica da sé (`password_again` nel corpo della richiesta; `current` quando si cambia la propria password). Le password errate contano nello stesso limite dell'accesso, e la password non viene mai salvata né registrata. Viene richiesta anche per esportare le impostazioni (il file contiene i segreti; `POST /api/v1/config/export`), eliminare un utente, cambiare il token di accesso (`token`, `stream_user`, `stream_password`) e cambiare un'impostazione di rete (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). Le altre impostazioni si salvano come prima, così come togliere un diritto. È richiesta anche per attivare `server_update_enabled` o `aux_token_in_query` e per cambiare `server_update_key`.
@@ -56,7 +56,7 @@ HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo
 
 `/api/status` risponde sempre. Le altre richiedono il token come `Authorization: Bearer` (`?token=` viene letto solo con `aux_token_in_query` attivo, disattivato di fabbrica: un indirizzo può finire nei registri). Dettagli in CONTRACT.md.
 
-**Aggiornamento inviato da EH3D-SERVER** (disattivato di fabbrica): `GET /api/v1/server-update` e `POST /api/v1/server-update/image`, senza accesso. Ogni richiesta porta una prova fatta con la chiave di questo nodo e un nonce monouso. L'immagine viene installata solo con la firma delle release, per questa scheda e più nuova, e viene rifiutata mentre il mandrino gira o l'uscita di protezione è trattenuta. In modalità HTTPS queste due rotte rispondono anche in HTTP finché l'impostazione è attiva. Provato solo su un computer.
+**Aggiornamento inviato da EH3D-SERVER** (disattivato di fabbrica): `GET /api/v1/server-update` e `POST /api/v1/server-update/image`, senza accesso. Ogni richiesta porta una prova fatta con la chiave di questo nodo e un nonce monouso. L'immagine viene installata solo con la firma delle release, per questa scheda e più nuova, e viene rifiutata mentre il mandrino gira o l'uscita di protezione è trattenuta. Nel modo `https` queste due rotte rispondono solo in HTTPS: registra il nodo in EH3D-SERVER con lo schema `https` e conferma l'impronta del suo certificato. Provato solo su un computer.
 
 | Richiesta | Significato |
 |---|---|
@@ -95,7 +95,7 @@ Si modificano nel pannello; le chiavi sono quelle di `head.cfg.example`, che le 
 | `stream_brake_tries` | `5` | Accessi errati prima del blocco. |
 | `laser_samples / laser_offset_mm` | `7 / 0` | Letture per misura e scostamento sopra la punta. |
 | `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | Distanza affidabile, mm. |
-| `laser_sigma_max_mm` | `0.15` | Dispersione massima accettata, mm. |
+| `laser_sigma_max_mm` | `0.15` | Dispersione massima accettata, mm. Il sensore del nodo dà millimetri interi: una dispersione fino a 1 mm è sempre accettata e non se ne riporta mai una inferiore a 0,29 mm. |
 | `laser_calibration_enabled` | `off` | Consentire la calibrazione. |
 | `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | Impulsi per giro e velocità di allarme. |
 | `rpm_input` | `digital` | Ingresso `digital` o `analog`. |
@@ -131,13 +131,15 @@ Codici di autodiagnosi (in `selfcheck_codes`; il verdetto è `ok`, `warn` o `fai
 | `AUX-L05` | info | Calibrazione consentita. |
 | `AUX-R01` | warn | Impulsi disturbati. |
 | `AUX-R02` | fail | Sopra `rpm_max`. |
-| `AUX-R03` | fail | Comandato a girare ma legge 0 giri. |
+| `AUX-R03` | fail | Comandato a girare ma legge 0 giri. Solo nel simulatore: il nodo non sa se il mandrino è stato comandato. |
+| `AUX-R04` | fail | Misura di velocità attiva senza pin. |
 | `AUX-T01` | fail | Il sensore di temperatura non legge. |
 | `AUX-T02` | warn | Mandrino tiepido. |
 | `AUX-T03` | fail | Mandrino caldo. |
 | `AUX-T04` | warn | Più sensori e nessuno scelto (`temp_rom`). |
 | `AUX-P01` | warn | Uscita di protezione disattivata. |
 | `AUX-P02` | warn | Uscita di protezione aperta. |
+| `AUX-P03` | fail | Uscita di protezione attiva senza pin. |
 | `AUX-S01` | warn | Anello LED non trovato. |
 | `AUX-S02` | warn | Nessun token. |
 | `AUX-S03` | info | RTSP/ONVIF attivi senza password. |

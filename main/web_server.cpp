@@ -717,9 +717,13 @@ esp_err_t put_account(httpd_req_t* r) {
   return send_ok(r);
 }
 
+// A restart lets go of the protect output, and with it the spindle: what a person asks for is refused while the spindle turns or the output is held.
+constexpr char kSpindleBusy[] = "spindle_busy";
+
 esp_err_t post_reboot(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, true)) return ESP_OK;
+  if (head::update_blocked()) return send_error(r, 409, kSpindleBusy);
   ESP_LOGI(kTag, "restart requested by \"%s\"", who.user.c_str());
   restart_after(1500);
   return send_ok(r);
@@ -730,6 +734,7 @@ esp_err_t post_reboot(httpd_req_t* r) {
 esp_err_t post_ota_switch(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, true)) return ESP_OK;
+  if (head::update_blocked()) return send_error(r, 409, kSpindleBusy);
   // A slot that is being written is not one to start (the panel is served by two servers, each with its own task).
   if (!github_update::begin_manual_write()) return send_error(r, 409, "ota_busy");
   struct Release { ~Release() { github_update::end_manual_write(); } } release;
@@ -753,6 +758,7 @@ esp_err_t post_factory_reset(httpd_req_t* r) {
   json::Value in;
   if (!read_json(r, in)) return ESP_OK;
   if (in.string_or("confirm", "") != "RESET") return send_error(r, 422, "confirm_required");
+  if (head::update_blocked()) return send_error(r, 409, kSpindleBusy);
   if (!confirm_password(r, who, in.string_or(password_again::kField, ""))) return ESP_OK;   // it switches the stop input off and erases the users
   ESP_LOGW(kTag, "factory reset requested by \"%s\"", who.user.c_str());
   if (!store::factory_reset()) return send_error(r, 500, "storage");
@@ -860,6 +866,7 @@ class SlotUpload {
     if (!nodeguard::image_board_ok(target_, total_)) return {422, "wrong_firmware"};   // the image is for the other board of this project
     if (declared != nullptr && std::strcmp(description_.version, declared) != 0) return {422, "version_mismatch"};
     if (const char* refused = upload_sig::judge_version(allow_unsigned, description_.version, esp_app_get_description()->version); *refused != '\0') return {409, refused};   // older or the same: only on the bench
+    if (head::update_blocked()) return {409, "spindle_busy"};
     if (esp_ota_set_boot_partition(target_) != ESP_OK) return {500, "ota_boot"};
     image_->keep();
     return {};
@@ -889,6 +896,7 @@ esp_err_t post_ota(httpd_req_t* r) {
   { std::lock_guard<std::mutex> guard(g_upload_signature_lock); signature = g_upload_signature.take(now_ms()); }
   const bool allow_unsigned = store::settings().head.allow_unsigned_upload;
   if (signature.empty() && !allow_unsigned) return send_error(r, 422, "upload_no_signature");   // refused before a byte of the slot is written
+  if (head::update_blocked()) return send_error(r, 409, kSpindleBusy);
   const FirmwareWrite writing;   // an allocation that fails while the image is written aborts instead of restarting (core/node_guard.hpp)
   // One writer of the slot at a time: an installation from GitHub, a copy of the slot or another upload would write the same flash.
   if (!github_update::begin_manual_write()) return send_error(r, 409, "ota_busy");
@@ -1108,6 +1116,7 @@ esp_err_t get_ota_check(httpd_req_t* r) {
 esp_err_t post_ota_install(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, true)) return ESP_OK;
+  if (head::update_blocked()) return send_error(r, 409, kSpindleBusy);
   if (!github_update::start_latest(kReleaseRepo, kReleaseImage, board::kId)) return send_error(r, 409, "ota_busy");
   ESP_LOGW(kTag, "installing the newest firmware from GitHub, started by \"%s\"", who.user.c_str());
   g_ota_restart_scheduled = false;
@@ -1143,6 +1152,8 @@ esp_err_t api_handler(httpd_req_t* r) {
   // The panel is for the house (or a VPN into it): a request from another network is refused, except the public look at the node's identity. A port opened by mistake on the router
   // therefore does not let the Internet try passwords here.
   if (!(method == HTTP_GET && route == "session") && !adminsrc::allowed(source_of(r), store::settings().admin_sources)) return send_error(r, 403, "outside_network");
+  // In https mode the routes of the server update, which ask for the key of the node, never answer over plain HTTP, not even when the HTTPS server could not start.
+  if ((route == "server-update" || route == "server-update/image") && webpolicy::http_redirects(g_started_with.web) && !is_tls(r)) return send_error(r, 403, "https_required");
   if (method == HTTP_GET) {
     if (route == "session") return get_session(r);
     if (route == "server-update") return get_server_update(r);
@@ -1195,8 +1206,6 @@ esp_err_t page_handler(httpd_req_t* r) {
 
 // In https mode the plain-HTTP port only sends the browser to the same address over HTTPS.
 esp_err_t redirect_handler(httpd_req_t* r) {
-  // EH3D-SERVER talks plain HTTP only: with its setting on, its two routes are answered here too. They carry their own proof, never a password or a cookie.
-  if (server_update::plain_http_serves(r->uri, store::settings().head.server_update_enabled)) return api_handler(r);
   const std::string location = webpolicy::redirect_location(header(r, "Host"), r->uri);
   if (location.empty()) return send_error(r, 400, "bad_host");
   httpd_resp_set_status(r, "308 Permanent Redirect");
@@ -1205,8 +1214,8 @@ esp_err_t redirect_handler(httpd_req_t* r) {
   return httpd_resp_send(r, nullptr, 0);
 }
 
-void register_handlers(httpd_handle_t server, bool redirect_only) {
-  if (!redirect_only) head::register_routes(server);   // the routes of the programs answer before the wildcard of the panel does
+void register_handlers(httpd_handle_t server, bool redirect_only, bool programs) {
+  if (programs) head::register_routes(server);   // the routes of the programs answer before the wildcard of the panel does
   const httpd_method_t methods[] = {HTTP_GET, HTTP_POST, HTTP_PUT, HTTP_DELETE};
   if (redirect_only) {
     for (httpd_method_t method : methods) {
@@ -1234,11 +1243,20 @@ void register_handlers(httpd_handle_t server, bool redirect_only) {
   }
 }
 
+std::atomic<bool> g_restart_cannot_wait{false};
+
+// A restart nobody is at (the periodic one, the guard's for memory, the end of an installation) waits until the spindle is at rest and the output is not held. It is tried again in five seconds.
 void restart_now(void*) {
+  if (!g_restart_cannot_wait && head::update_blocked()) { restart_after(5000); return; }
   network::disconnect_before_restart();
   esp_restart();
 }
 }  // namespace
+
+void restart_despite_the_spindle(unsigned delay_ms) {
+  g_restart_cannot_wait = true;
+  restart_after(delay_ms);
+}
 
 void restart_after(unsigned delay_ms) {
   static std::mutex timer_lock;   // two handlers may ask at once: the timer is made once and started by one of them at a time
@@ -1295,7 +1313,7 @@ bool start(const config::Settings& settings) {
       ssl.prvtkey_pem = reinterpret_cast<const uint8_t*>(g_material.key_pem.data());
       ssl.prvtkey_len = g_material.key_pem.size();
       if (httpd_ssl_start(&g_tls_server, &ssl) == ESP_OK) {
-        register_handlers(g_tls_server, false);
+        register_handlers(g_tls_server, false, true);
         tls_ok = true;
         ESP_LOGI(kTag, "the panel is also on port 443 (HTTPS), certificate SHA-256 %s", g_material.sha256.c_str());
       } else {
@@ -1314,7 +1332,8 @@ bool start(const config::Settings& settings) {
   config.send_wait_timeout = 10;
   config.uri_match_fn = httpd_uri_match_wildcard;
   if (httpd_start(&g_server, &config) != ESP_OK) { ESP_LOGE(kTag, "the web server could not be started"); return tls_ok; }
-  register_handlers(g_server, redirect && tls_ok);   // never a redirect to a server that is not there
+  // Never a redirect to a server that is not there: the panel then stays on plain HTTP to be repaired, but in https mode the routes of the programs stay closed.
+  register_handlers(g_server, redirect && tls_ok, !redirect);
   ESP_LOGI(kTag, "the panel is on port 80%s", redirect && tls_ok ? " (it sends the browser to HTTPS)" : "");
   return true;
 }

@@ -122,6 +122,8 @@ struct Status {
     bool rpm_on = false;
     double rpm = 0.0;
     bool spindle_ordered = false;  // the controller has ordered the spindle to turn (not in the answer; only the simulator sets it, the firmware has no source for it yet)
+    bool protect_unwired = false;  // the protect output is on and has no pin, so nothing is opened or closed (not in the answer; the firmware sets it)
+    bool rpm_unwired = false;      // the speed is measured and has no pin, so it always reads 0 (not in the answer; the firmware sets it)
     Heat heat = Heat::Unknown;
     bool has_temp = false;
     double temp_c = 0.0;

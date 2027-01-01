@@ -37,7 +37,7 @@ Mantener BOOT 8 s dentro de los primeros 30 s tras encender borra ajustes y usua
 
 ## Panel web
 
-HTTP en el puerto 80 y HTTPS en el 443 con un certificado que el propio nodo genera (modo `http`, `both` o `https`; por defecto `both`). Ocho idiomas. Roles: administrador (todo) y lector (solo lee). Las contraseñas erróneas se frenan y se rechazan las peticiones desde redes no permitidas (`admin_sources`).
+HTTP en el puerto 80 y HTTPS en el 443 con un certificado que el propio nodo genera (modo `http`, `both` o `https`; por defecto `both`). Ocho idiomas. Roles: administrador (todo) y lector (solo lee). Las contraseñas erróneas se frenan y se rechazan las peticiones desde redes no permitidas (`admin_sources`). En el modo `https` el HTTP sin cifrar solo redirige: ninguna ruta que pida un token o una clave responde por él, y si el servidor HTTPS no puede arrancar, el panel sigue en HTTP para poder repararlo pero las rutas de programa quedan cerradas. Un programa que solo habla HTTP, EH3D-SERVER entre ellos, ya no puede leer el estado ni las medidas. ONVIF y la foto se anuncian como `https://` con el certificado propio del nodo, que muchos visores rechazan. Para eso usa `both`. El vídeo RTSP no es HTTP y no cambia.
 
 | Página | Significado |
 |---|---|
@@ -47,7 +47,7 @@ HTTP en el puerto 80 y HTTPS en el 443 con un certificado que el propio nodo gen
 | Users | Crear, cambiar y borrar usuarios y roles; cambiar la propia contraseña (8 a 64 caracteres). |
 | Firmware / Update | Las dos ranuras de firmware; subir una imagen, instalar desde la release de GitHub, cambiar o copiar ranura. |
 | Log | El registro del nodo. |
-| System | Reinicio, borrado de fábrica, reinicio periódico, zona horaria y NTP, exportar e importar ajustes (la exportación contiene secretos: guárdela en privado). |
+| System | Reinicio, borrado de fábrica, reinicio periódico, zona horaria y NTP, exportar e importar ajustes (la exportación contiene secretos: guárdela en privado). Cualquier reinicio que pide una persona (reiniciar, restablecer de fábrica, otra ranura, subir un firmware o instalarlo de GitHub) se rechaza mientras el husillo gira o la salida de protección está retenida; el reinicio periódico espera. |
 | Help / About | Un tema de ayuda por cada página. |
 
 **Algunas cosas piden la contraseña otra vez.** La sesión abierta no basta para: crear un usuario, cambiar cualquier contraseña (también la propia), hacer administrador a alguien, restablecer el nodo de fábrica ni cambiar `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, o activar `stream_allow_plain`, `laser_calibration_enabled` o `allow_unsigned_upload`. El nodo pide la contraseña de quien ha iniciado sesión y la comprueba él mismo (`password_again` en el cuerpo de la petición; `current` al cambiar la contraseña propia). Las contraseñas erróneas cuentan para el mismo límite que el inicio de sesión, y la contraseña nunca se guarda ni se registra. También la piden exportar la configuración (el archivo lleva los secretos; `POST /api/v1/config/export`), borrar un usuario, cambiar el token de acceso (`token`, `stream_user`, `stream_password`) y cambiar un ajuste de red (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). Los demás ajustes se guardan como antes, igual que quitar un permiso. También la pide al activar `server_update_enabled` o `aux_token_in_query` y al cambiar `server_update_key`.
@@ -56,7 +56,7 @@ HTTP en el puerto 80 y HTTPS en el 443 con un certificado que el propio nodo gen
 
 `/api/status` siempre responde. El resto necesita el token como `Authorization: Bearer` (`?token=` solo se lee con `aux_token_in_query` activado, apagado de fábrica: una dirección puede quedar en registros). Detalles en CONTRACT.md.
 
-**Actualización enviada por EH3D-SERVER** (apagada de fábrica): `GET /api/v1/server-update` y `POST /api/v1/server-update/image`, sin inicio de sesión. Cada petición lleva una prueba hecha con la clave de este nodo y un número de un solo uso. La imagen solo se instala con la firma de las releases, para esta placa y más nueva, y se rechaza mientras el husillo gira o la salida de protección está retenida. En modo HTTPS estas dos rutas responden también por HTTP mientras el ajuste está activado. Solo probado en un ordenador.
+**Actualización enviada por EH3D-SERVER** (apagada de fábrica): `GET /api/v1/server-update` y `POST /api/v1/server-update/image`, sin inicio de sesión. Cada petición lleva una prueba hecha con la clave de este nodo y un número de un solo uso. La imagen solo se instala con la firma de las releases, para esta placa y más nueva, y se rechaza mientras el husillo gira o la salida de protección está retenida. En el modo `https` estas dos rutas responden solo por HTTPS: registra el nodo en EH3D-SERVER con el esquema `https` y confirma la huella de su certificado. Solo probado en un ordenador.
 
 | Petición | Significado |
 |---|---|
@@ -95,7 +95,7 @@ Se editan en el panel; las claves son las de `head.cfg.example`, que las lista t
 | `stream_brake_tries` | `5` | Accesos erróneos antes de bloquear un origen. |
 | `laser_samples / laser_offset_mm` | `7 / 0` | Lecturas por medida y desplazamiento sobre la punta. |
 | `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | Distancia fiable, mm. |
-| `laser_sigma_max_mm` | `0.15` | Dispersión máxima admitida, mm. |
+| `laser_sigma_max_mm` | `0.15` | Dispersión máxima admitida, mm. El sensor del nodo da milímetros enteros, así que una dispersión de hasta 1 mm se admite siempre y nunca se informa una menor de 0,29 mm. |
 | `laser_calibration_enabled` | `off` | Permitir calibrar el láser. |
 | `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | Pulsos por vuelta y velocidad de alarma. |
 | `rpm_input` | `digital` | Entrada `digital` o `analog`. |
@@ -131,13 +131,15 @@ Códigos de autocomprobación (en `selfcheck_codes`; el veredicto es `ok`, `warn
 | `AUX-L05` | info | Calibración permitida. |
 | `AUX-R01` | warn | Pulsos de velocidad con ruido. |
 | `AUX-R02` | fail | Por encima de `rpm_max`. |
-| `AUX-R03` | fail | Ordenado girar y lee 0 rpm. |
+| `AUX-R03` | fail | Ordenado girar y lee 0 rpm. Solo en el simulador: el nodo no sabe si se ha ordenado girar el husillo. |
+| `AUX-R04` | fail | Medida de velocidad activada sin pin. |
 | `AUX-T01` | fail | El sensor de temperatura no da lectura. |
 | `AUX-T02` | warn | Husillo templado. |
 | `AUX-T03` | fail | Husillo caliente. |
 | `AUX-T04` | warn | Varios sensores y ninguno elegido (`temp_rom`). |
 | `AUX-P01` | warn | Salida de protección desactivada. |
 | `AUX-P02` | warn | Salida de protección abierta. |
+| `AUX-P03` | fail | Salida de protección activada sin pin. |
 | `AUX-S01` | warn | Anillo de LED no encontrado. |
 | `AUX-S02` | warn | Sin token. |
 | `AUX-S03` | info | RTSP/ONVIF activos sin contraseña. |

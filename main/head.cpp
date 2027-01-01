@@ -6,6 +6,7 @@
 // EH3D-NODE-BUNGARD-AUX - main/head.cpp: what is only the head's: the camera, the laser, the speed and the temperature of the spindle, the protect output and the routes that
 // programs use (the status, the measure, the camera as MJPEG, with the access token of the head or the login of the panel). GPL-3.0-or-later.
 // Written against ESP-IDF 5.5 and built with it; it has not been flashed or run on a board. The rules are in core/ and are tested on a computer.
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <memory>
@@ -229,6 +230,8 @@ std::string live_json_now() {
         s.laser_last_status = bungard_aux::range_why_text(bungard_aux::range_why(last.status));
         s.laser_age_ms = age_ms;
     }
+    s.protect_unwired = settings.protect_output && settings.protect_gpio < 0;
+    s.rpm_unwired = settings.rpm_enabled && (settings.rpm_input == bungard_aux::RpmInput::Analog ? settings.rpm_analog_gpio : settings.rpm_gpio) < 0;
     bungard_aux::apply_self_check(s, settings);
     return bungard_aux::json_status(s);
 }
@@ -242,6 +245,7 @@ bungard_aux::LaserLimits laser_limits_now() {
     lim.cal_offset_mm = settings.laser_cal_offset_mm;
     lim.outlier_k = settings.laser_outlier_k;
     lim.outlier_floor_mm = settings.laser_outlier_floor_mm;
+    lim.resolution_mm = 1.0;  // the VL53L1X driver gives whole millimetres
     return lim;
 }
 
@@ -477,25 +481,40 @@ void temperature_task(void*) {
     }
 }
 
+constexpr char kLatchKey[] = "protect_latch";   // the reason the output is held for, kept through a restart
+
 void watch_task(void*) {
     // The only task that writes the protect output: if it hangs (a bus that does not answer, a lock that is never freed) the output would stay open for good, so the task
     // watchdog watches it. With the watchdog set to panic, a hang restarts the chip and the pin goes back to input, which opens the stop line.
     esp_task_wdt_add(nullptr);
+    bungard_aux::ProtectReason stored;
+    {
+        std::lock_guard<std::mutex> guard(protect_lock);
+        stored = protect_latch.held_reason();   // what head::start read from the flash
+    }
     while (true) {
         esp_task_wdt_reset();
         eh3d::nodeguard::beat("watch");   // the guard tells a watch task that does not come round (it is the one that writes the protect output)
         double rpm = settings.rpm_enabled ? sensors::rpm_now() : 0.0;
         const bungard_aux::Heat heat = heat_now();
         bool open = false;
+        bungard_aux::ProtectReason held = bungard_aux::ProtectReason::None;
         {
             std::lock_guard<std::mutex> guard(protect_lock);
             const bungard_aux::ProtectReason live = bungard_aux::protect_reason(settings, rpm, heat, protect_latch.live());
-            const bungard_aux::ProtectReason reason = protect_latch.apply(live, settings.protect_latch);   // held open until acknowledged when the latch is on
+            const std::uint32_t since_start_ms = static_cast<std::uint32_t>(std::min<std::int64_t>(esp_timer_get_time() / 1000, bungard_aux::kSensorStartMs));
+            const bungard_aux::ProtectReason reason = protect_latch.apply(live, settings.protect_latch, since_start_ms);   // held open until acknowledged when the latch is on
+            held = protect_latch.held_reason();
             open = reason != bungard_aux::ProtectReason::None;
             protect_is_open = open;
             protect_log.update(reason, static_cast<long>(esp_timer_get_time() / 1000000));
         }
         sensors::protect_set(open);
+        // the output first, the flash after it: a trip or an acknowledgement is written once
+        if (held != stored) {
+            if (eh3d::store::blob_write(kLatchKey, bungard_aux::protect_reason_text(held))) stored = held;
+            else ESP_LOGE("aux-protect", "the state of the latch could not be saved");
+        }
         vTaskDelay(pdMS_TO_TICKS(100));
     }
 }
@@ -506,6 +525,11 @@ namespace head {
 
 void start(const bungard_aux::Settings& s) {
     settings = s;
+    {
+        std::string held;
+        std::lock_guard<std::mutex> guard(protect_lock);
+        if (eh3d::store::blob_read(kLatchKey, held)) protect_latch.restore(bungard_aux::protect_reason_from(held));
+    }
     {
         std::lock_guard<std::mutex> hold(api_brake_lock);
         bungard_aux::LoginBrake::Rules rules;

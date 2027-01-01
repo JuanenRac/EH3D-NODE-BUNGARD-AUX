@@ -9,6 +9,7 @@
 // short average smooths the pulses, and no pulse for a while means the spindle stopped. The temperature has a warning and a critical level with a hysteresis, so
 // the state does not flicker around a limit. The node opens its protect output when the spindle is too hot or too fast.
 #pragma once
+#include <string>
 
 #include <algorithm>
 #include <cstdint>
@@ -275,17 +276,29 @@ inline const char* ack_result_text(AckResult r) {
     return "not_held";
 }
 
+/// The reason a stored text names (`protect_reason_text`); anything else is no reason.
+inline ProtectReason protect_reason_from(const std::string& text) {
+    for (ProtectReason r : {ProtectReason::TooFast, ProtectReason::Hot, ProtectReason::SensorSilent}) {
+        if (text == protect_reason_text(r)) return r;
+    }
+    return ProtectReason::None;
+}
+
+/// A temperature sensor takes a moment to give its first reading: until then its silence opens the output but is not held.
+constexpr std::uint32_t kSensorStartMs = 5000;
+
 /// The latch of the protect output (setting `protect_latch`): once the output has opened it stays open, even when the cause has gone, until `acknowledge` is called while no cause
 /// is present. With the latch off the output follows the causes, as before, and nothing is held. `apply` is called with each look; it returns what the output must follow.
 class ProtectLatch {
 public:
-    ProtectReason apply(ProtectReason live, bool latch) {
+    ProtectReason apply(ProtectReason live, bool latch, std::uint32_t since_start_ms = kSensorStartMs) {
         live_ = live;
         if (!latch) {
             held_ = ProtectReason::None;
             return live;
         }
-        if (live != ProtectReason::None && held_ == ProtectReason::None) held_ = live;
+        const bool starting = live == ProtectReason::SensorSilent && since_start_ms < kSensorStartMs;
+        if (live != ProtectReason::None && held_ == ProtectReason::None && !starting) held_ = live;
         return held_ != ProtectReason::None ? held_ : live;
     }
 
@@ -298,6 +311,9 @@ public:
     }
 
     bool held() const { return held_ != ProtectReason::None; }
+    /// Why it is held (none when it is not): the node keeps it through a restart and hands it back with `restore`.
+    ProtectReason held_reason() const { return held_; }
+    void restore(ProtectReason reason) { held_ = reason; }
     /// What the last look found, whether it is held or not (the hysteresis of the speed needs it).
     ProtectReason live() const { return live_; }
 

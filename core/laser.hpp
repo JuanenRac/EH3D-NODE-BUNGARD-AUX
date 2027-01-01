@@ -67,6 +67,7 @@ struct LaserLimits {
     double cal_offset_mm = 0.0;  // what the calibration at a known distance found
     double outlier_k = 3.0;      // a reading farther than this many spreads (median absolute deviation) from the median is odd
     double outlier_floor_mm = 0.05;  // the spread is never taken smaller than this (the resolution of the sensor)
+    double resolution_mm = 0.0;      // the step of the readings (0: they are continuous). A spread of one step is not noise, and a spread is never reported finer than the step allows
 };
 
 struct Measure {
@@ -138,7 +139,7 @@ inline Measure measure_distance(const std::vector<LaserReading>& readings, int a
     dev.reserve(inside.size());
     for (double x : inside) dev.push_back(std::fabs(x - med));
     double mad = detail::median(dev) * 1.4826;
-    double cut = std::max(lim.outlier_k * mad, lim.outlier_floor_mm);
+    double cut = std::max({lim.outlier_k * mad, lim.outlier_floor_mm, lim.resolution_mm});
     std::vector<double> kept;
     for (double x : inside) {
         if (std::fabs(x - med) <= cut) kept.push_back(x);
@@ -156,7 +157,10 @@ inline Measure measure_distance(const std::vector<LaserReading>& readings, int a
     for (double x : kept) var += (x - mean) * (x - mean);
     m.sigma_mm = kept.size() > 1 ? std::sqrt(var / static_cast<double>(kept.size() - 1)) : 0.0;
     m.distance_mm = detail::median(kept) + lim.offset_mm + lim.cal_offset_mm;
-    if (m.sigma_mm > lim.sigma_max_mm) {
+    const double sigma_max = std::max(lim.sigma_max_mm, lim.resolution_mm);
+    const double finest = lim.resolution_mm / std::sqrt(12.0);  // the error of rounding to a step, evenly spread over it
+    if (m.sigma_mm < finest) m.sigma_mm = finest;
+    if (m.sigma_mm > sigma_max) {
         m.why = MeasureWhy::TooNoisy;
         return m;
     }

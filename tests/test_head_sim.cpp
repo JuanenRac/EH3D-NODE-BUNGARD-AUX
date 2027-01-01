@@ -73,11 +73,43 @@ static Settings secure() {  // a node that has its token and its stream password
   return s;
 }
 
+// A function switched on with no pin is said: the firmware tells the check, which then raises a fault.
+static void unwired_functions() {
+    Settings cfg;
+    cfg.protect_output = true;
+    cfg.rpm_enabled = true;
+    Status s;
+    s.uptime_s = 3600;
+    CHECK(!self_check(s, cfg).has("AUX-P03") && !self_check(s, cfg).has("AUX-R04"));
+    s.protect_unwired = true;
+    s.rpm_unwired = true;
+    const Report r = self_check(s, cfg);
+    CHECK(r.has("AUX-P03") && r.has("AUX-R04") && std::string(r.overall()) == "fail");
+    cfg.protect_output = false;
+    cfg.rpm_enabled = false;
+    CHECK(!self_check(s, cfg).has("AUX-P03") && !self_check(s, cfg).has("AUX-R04"));
+}
+
+// The latch is handed back after a restart, and the silence of a sensor that is still starting is not held.
+static void latch_through_a_restart() {
+    ProtectLatch latch;
+    CHECK(latch.apply(ProtectReason::SensorSilent, true, 100) == ProtectReason::SensorSilent && !latch.held());
+    CHECK(latch.apply(ProtectReason::None, true, 200) == ProtectReason::None);
+    CHECK(latch.apply(ProtectReason::TooFast, true, 300) == ProtectReason::TooFast && latch.held());
+    ProtectLatch after;
+    after.restore(protect_reason_from(protect_reason_text(latch.held_reason())));
+    CHECK(after.apply(ProtectReason::None, true) == ProtectReason::TooFast);
+    CHECK(after.acknowledge() == AckResult::Cleared && !after.held());
+    CHECK(protect_reason_from("none") == ProtectReason::None && protect_reason_from("") == ProtectReason::None);
+}
+
 static std::string codes_of(const HeadSim& sim) { return parsed(json_status(sim.status())).string_or("selfcheck_codes", "?"); }
 static std::string overall_of(const HeadSim& sim) { return parsed(json_status(sim.status())).string_or("selfcheck", "?"); }
 static bool has_code(const HeadSim& sim, const char* code) { return self_check(sim.status(), sim.settings()).has(code); }
 
 int main() {
+    unwired_functions();
+    latch_through_a_restart();
   // ---- the contract page and the answers say the same ---------------------------------------------------------------------
   {
     HeadSim sim(secure());

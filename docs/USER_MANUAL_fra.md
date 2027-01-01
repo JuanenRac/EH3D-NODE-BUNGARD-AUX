@@ -37,7 +37,7 @@ Tenir BOOT 8 s dans les 30 premières secondes après la mise sous tension effac
 
 ## Panneau web
 
-HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique lui-même (mode `http`, `both` ou `https` ; `both` par défaut). Huit langues. Rôles : administrateur (tout) et lecteur (lecture). Les mauvais mots de passe sont freinés et les requêtes de réseaux non autorisés (`admin_sources`) refusées.
+HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique lui-même (mode `http`, `both` ou `https` ; `both` par défaut). Huit langues. Rôles : administrateur (tout) et lecteur (lecture). Les mauvais mots de passe sont freinés et les requêtes de réseaux non autorisés (`admin_sources`) refusées. En mode `https`, le HTTP en clair ne fait que rediriger : aucune route qui demande un jeton ou une clé n'y répond, et si le serveur HTTPS ne peut pas démarrer, le panneau reste en HTTP pour être réparé tandis que les routes des programmes restent fermées. Un programme qui ne parle que HTTP, dont EH3D-SERVER, ne peut plus lire l'état ni les mesures. ONVIF et la photo sont annoncés en `https://` avec le certificat du nœud, que beaucoup de lecteurs refusent. Utilisez `both` pour cela. La vidéo RTSP n'est pas du HTTP et ne change pas.
 
 | Page | Signification |
 |---|---|
@@ -47,7 +47,7 @@ HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique
 | Users | Créer, modifier, supprimer utilisateurs et rôles ; changer son mot de passe (8 à 64 caractères). |
 | Firmware / Update | Les deux emplacements de firmware ; envoyer une image, installer depuis la release GitHub, changer ou copier un emplacement. |
 | Log | Le journal du nœud. |
-| System | Redémarrage, remise d'usine, redémarrage périodique, fuseau et NTP, export et import des réglages (l'export contient des secrets : à garder privé). |
+| System | Redémarrage, remise d'usine, redémarrage périodique, fuseau et NTP, export et import des réglages (l'export contient des secrets : à garder privé). Tout redémarrage demandé par une personne (redémarrage, réinitialisation d'usine, autre emplacement, envoi d'un firmware ou installation depuis GitHub) est refusé tant que la broche tourne ou que la sortie de protection est retenue ; le redémarrage périodique attend. |
 | Help / About | Une rubrique d'aide par page. |
 
 **Certaines actions redemandent le mot de passe.** Une session ouverte ne suffit pas pour : créer un utilisateur, changer un mot de passe (le sien aussi), nommer un administrateur, réinitialiser le nœud aux réglages d'usine ou modifier `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, ou l'activation de `stream_allow_plain`, `laser_calibration_enabled` ou `allow_unsigned_upload`. Le nœud demande le mot de passe de la personne connectée et le vérifie lui-même (`password_again` dans le corps de la requête ; `current` pour changer son propre mot de passe). Les mots de passe erronés comptent dans la même limite que la connexion, et le mot de passe n'est jamais enregistré ni journalisé. Il est aussi demandé pour exporter les réglages (le fichier contient les secrets ; `POST /api/v1/config/export`), supprimer un utilisateur, changer le jeton d'accès (`token`, `stream_user`, `stream_password`) et changer un réglage réseau (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). Les autres réglages sont enregistrés comme avant, de même que le retrait d'un droit. Il est aussi demandé pour activer `server_update_enabled` ou `aux_token_in_query` et pour changer `server_update_key`.
@@ -56,7 +56,7 @@ HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique
 
 `/api/status` répond toujours. Les autres demandent le jeton en `Authorization: Bearer` (`?token=` n'est lu qu'avec `aux_token_in_query` activé, désactivé d'usine : une adresse peut finir dans des journaux). Détails dans CONTRACT.md.
 
-**Mise à jour envoyée par EH3D-SERVER** (désactivée d'usine) : `GET /api/v1/server-update` et `POST /api/v1/server-update/image`, sans connexion. Chaque requête porte une preuve faite avec la clé de ce nœud et un nonce à usage unique. L'image n'est installée qu'avec la signature des versions publiées, pour cette carte et plus récente, et elle est refusée tant que la broche tourne ou que la sortie de protection est maintenue. En mode HTTPS, ces deux routes répondent aussi en HTTP tant que le réglage est activé. Testé sur ordinateur uniquement.
+**Mise à jour envoyée par EH3D-SERVER** (désactivée d'usine) : `GET /api/v1/server-update` et `POST /api/v1/server-update/image`, sans connexion. Chaque requête porte une preuve faite avec la clé de ce nœud et un nonce à usage unique. L'image n'est installée qu'avec la signature des versions publiées, pour cette carte et plus récente, et elle est refusée tant que la broche tourne ou que la sortie de protection est maintenue. En mode `https`, ces deux routes ne répondent qu'en HTTPS : enregistrez le nœud dans EH3D-SERVER avec le schéma `https` et confirmez l'empreinte de son certificat. Testé sur ordinateur uniquement.
 
 | Requête | Signification |
 |---|---|
@@ -95,7 +95,7 @@ Modifiés dans le panneau ; les clés sont celles de `head.cfg.example`, qui les
 | `stream_brake_tries` | `5` | Échecs avant blocage d'une source. |
 | `laser_samples / laser_offset_mm` | `7 / 0` | Lectures par mesure et décalage au-dessus de la pointe. |
 | `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | Distance fiable, mm. |
-| `laser_sigma_max_mm` | `0.15` | Dispersion maximale acceptée, mm. |
+| `laser_sigma_max_mm` | `0.15` | Dispersion maximale acceptée, mm. Le capteur du nœud donne des millimètres entiers : une dispersion jusqu'à 1 mm est toujours acceptée et aucune inférieure à 0,29 mm n'est annoncée. |
 | `laser_calibration_enabled` | `off` | Autoriser l'étalonnage. |
 | `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | Impulsions par tour et vitesse d'alarme. |
 | `rpm_input` | `digital` | Entrée `digital` ou `analog`. |
@@ -131,13 +131,15 @@ Codes d'auto-contrôle (dans `selfcheck_codes` ; le verdict est `ok`, `warn` ou 
 | `AUX-L05` | info | Étalonnage autorisé. |
 | `AUX-R01` | warn | Impulsions bruitées. |
 | `AUX-R02` | fail | Au-dessus de `rpm_max`. |
-| `AUX-R03` | fail | Marche ordonnée mais 0 tr/min. |
+| `AUX-R03` | fail | Marche ordonnée mais 0 tr/min. Seulement dans le simulateur : le nœud ne sait pas si la broche a été commandée. |
+| `AUX-R04` | fail | Mesure de vitesse activée sans broche GPIO. |
 | `AUX-T01` | fail | Le capteur de température ne lit pas. |
 | `AUX-T02` | warn | Broche tiède. |
 | `AUX-T03` | fail | Broche chaude. |
 | `AUX-T04` | warn | Plusieurs capteurs, aucun choisi (`temp_rom`). |
 | `AUX-P01` | warn | Sortie de protection désactivée. |
 | `AUX-P02` | warn | Sortie de protection ouverte. |
+| `AUX-P03` | fail | Sortie de protection activée sans broche GPIO. |
 | `AUX-S01` | warn | Anneau de LED introuvable. |
 | `AUX-S02` | warn | Pas de jeton. |
 | `AUX-S03` | info | RTSP/ONVIF actifs sans mot de passe. |

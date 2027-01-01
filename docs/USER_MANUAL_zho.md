@@ -37,7 +37,7 @@
 
 ## 网页面板
 
-端口 80 为 HTTP，443 为 HTTPS，证书由节点自行生成（模式 `http`、`both`、`https`，默认 `both`）。支持八种语言。角色：管理员（全部）和查看者（只读）。错误密码会被减速，来自未允许网络（`admin_sources`）的请求会被拒绝。
+端口 80 为 HTTP，443 为 HTTPS，证书由节点自行生成（模式 `http`、`both`、`https`，默认 `both`）。支持八种语言。角色：管理员（全部）和查看者（只读）。错误密码会被减速，来自未允许网络（`admin_sources`）的请求会被拒绝。在 `https` 模式下，明文 HTTP 只做重定向：任何需要令牌或密钥的路由都不会通过它应答；如果 HTTPS 服务器无法启动，面板保留在 HTTP 上以便修复，但供程序使用的路由保持关闭。只会 HTTP 的程序（包括 EH3D-SERVER）无法再读取状态和测量值。ONVIF 和快照以使用节点自身证书的 `https://` 公布，许多播放器会拒绝该证书。需要这些功能请使用 `both`。RTSP 视频不是 HTTP，不受影响。
 
 | 页面 | 含义 |
 |---|---|
@@ -47,7 +47,7 @@
 | Users | 创建、修改、删除用户和角色；修改自己的密码（8 到 64 个字符）。 |
 | Firmware / Update | 两个固件分区；上传镜像、从 GitHub 发布版安装、切换或复制分区。 |
 | Log | 节点日志。 |
-| System | 重启、恢复出厂、定时重启、时区与 NTP、导出和导入设置（导出文件含密钥类信息，请妥善保管）。 |
+| System | 重启、恢复出厂、定时重启、时区与 NTP、导出和导入设置（导出文件含密钥类信息，请妥善保管）。主轴旋转或保护输出锁定期间，任何由人发起的重启（重启、恢复出厂、切换槽位、上传固件或从 GitHub 安装）都会被拒绝；定期重启会等待。 |
 | Help / About | 每个页面一个帮助主题。 |
 
 **部分操作需要再次输入密码。** 仅凭已打开的会话不能：创建用户、修改任何密码（包括自己的）、将某人设为管理员、恢复节点出厂设置，也不能进行以下更改：`protect_output`、`protect_latch`、`temp_sensor`、`temp_rom`、`temp_critical_c`、`temp_stale_ms`、`ntc_*`、`rpm_enabled`、`rpm_max`、`rpm_pulses_per_rev`、`rpm_stale_ms`、`rpm_input`、`rpm_edge`、`rpm_auto_threshold`、`rpm_threshold_*`、`stream_brake_*` 的更改，或开启 `stream_allow_plain`、`laser_calibration_enabled`、`allow_unsigned_upload`。节点会要求当前登录者的密码，并由节点自己校验（请求正文中的 `password_again`；修改自己的密码时为 `current`）。错误密码与登录共用同一次数限制，密码从不保存或记录。导出设置（文件包含机密信息；`POST /api/v1/config/export`）、删除用户、修改访问令牌（`token`, `stream_user`, `stream_password`）以及修改网络设置（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`）时同样需要密码。其他设置和收回权限仍照常进行。开启 `server_update_enabled` 或 `aux_token_in_query`、修改 `server_update_key` 时也需要输入密码。
@@ -56,7 +56,7 @@
 
 `/api/status` 始终应答。其他请求需以 `Authorization: Bearer` 提供令牌（仅在开启 `aux_token_in_query` 时读取 `?token=`，出厂时关闭：地址可能进入日志）。详见 CONTRACT.md。
 
-**EH3D-SERVER 发送的更新**（出厂时关闭）：`GET /api/v1/server-update` 和 `POST /api/v1/server-update/image`，无需登录。每个请求都带有用本节点密钥和一次性随机数生成的证明。镜像只有带发布版本签名、适用于本板且版本更新时才会安装，主轴转动或保护输出被保持时会拒绝。在 HTTPS 模式下，只要该设置开启，这两个接口也通过 HTTP 应答。仅在计算机上测试过。
+**EH3D-SERVER 发送的更新**（出厂时关闭）：`GET /api/v1/server-update` 和 `POST /api/v1/server-update/image`，无需登录。每个请求都带有用本节点密钥和一次性随机数生成的证明。镜像只有带发布版本签名、适用于本板且版本更新时才会安装，主轴转动或保护输出被保持时会拒绝。在 `https` 模式下，这两个路由只通过 HTTPS 应答：请在 EH3D-SERVER 中以 `https` 方案登记节点，并确认其证书指纹。仅在计算机上测试过。
 
 | 请求 | 含义 |
 |---|---|
@@ -95,7 +95,7 @@ PUT  /api/v1/config head account
 | `stream_brake_tries` | `5` | 锁定来源前允许的错误次数。 |
 | `laser_samples / laser_offset_mm` | `7 / 0` | 每次测量的读数和相对刀尖的偏移。 |
 | `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | 可信距离（mm）。 |
-| `laser_sigma_max_mm` | `0.15` | 允许的最大离散度（mm）。 |
+| `laser_sigma_max_mm` | `0.15` | 允许的最大离散度（mm）。节点的传感器给出整数毫米，因此 1 mm 以内的离散度总是接受，且不会报告小于 0.29 mm 的值。 |
 | `laser_calibration_enabled` | `off` | 允许激光校准。 |
 | `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | 每转脉冲数和报警转速。 |
 | `rpm_input` | `digital` | `digital` 或 `analog` 输入。 |
@@ -131,13 +131,15 @@ PUT  /api/v1/config head account
 | `AUX-L05` | info | 已允许校准。 |
 | `AUX-R01` | warn | 转速脉冲有噪声。 |
 | `AUX-R02` | fail | 超过 `rpm_max`。 |
-| `AUX-R03` | fail | 要求旋转但读数为 0 rpm。 |
+| `AUX-R03` | fail | 要求旋转但读数为 0 rpm。仅在模拟器中：节点不知道是否已下令主轴旋转。 |
+| `AUX-R04` | fail | 转速测量已开启但没有引脚。 |
 | `AUX-T01` | fail | 温度传感器无读数。 |
 | `AUX-T02` | warn | 主轴偏热。 |
 | `AUX-T03` | fail | 主轴过热。 |
 | `AUX-T04` | warn | 多个传感器但未选定（`temp_rom`）。 |
 | `AUX-P01` | warn | 保护输出被关闭。 |
 | `AUX-P02` | warn | 保护输出已断开。 |
+| `AUX-P03` | fail | 保护输出已开启但没有引脚。 |
 | `AUX-S01` | warn | 未找到 LED 环。 |
 | `AUX-S02` | warn | 无令牌。 |
 | `AUX-S03` | info | RTSP/ONVIF 开启但无密码。 |

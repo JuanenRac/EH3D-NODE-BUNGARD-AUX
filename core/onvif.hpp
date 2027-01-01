@@ -32,6 +32,7 @@ inline std::string stream_ip(bool has_ip, const std::string& ip, bool ap_active)
 struct OnvifConfig {
     std::string ip = "0.0.0.0";   // the address of the node
     int http_port = 80;           // where the SOAP services answer
+    bool https = false;           // the https only mode of the web panel: the services and the snapshot answer over HTTPS alone
     int rtsp_port = 554;
     std::string name = "bungard-aux";
     std::string user;
@@ -125,10 +126,11 @@ inline std::string scopes_text(const OnvifConfig& c) {
            onvif_detail::xml_escape(c.name) + " onvif://www.onvif.org/hardware/BUNGARD-AUX onvif://www.onvif.org/location/workshop";
 }
 
-inline std::string device_url(const OnvifConfig& c) { return "http://" + c.ip + ":" + std::to_string(c.http_port) + "/onvif/device_service"; }
-inline std::string media_url(const OnvifConfig& c) { return "http://" + c.ip + ":" + std::to_string(c.http_port) + "/onvif/media_service"; }
+inline std::string web_origin(const OnvifConfig& c) { return (c.https ? "https://" : "http://") + c.ip + ":" + std::to_string(c.http_port); }
+inline std::string device_url(const OnvifConfig& c) { return web_origin(c) + "/onvif/device_service"; }
+inline std::string media_url(const OnvifConfig& c) { return web_origin(c) + "/onvif/media_service"; }
 inline std::string stream_url(const OnvifConfig& c) { return "rtsp://" + c.ip + ":" + std::to_string(c.rtsp_port) + "/stream1"; }
-inline std::string snapshot_url(const OnvifConfig& c) { return "http://" + c.ip + ":" + std::to_string(c.http_port) + "/snapshot.jpg"; }
+inline std::string snapshot_url(const OnvifConfig& c) { return web_origin(c) + "/snapshot.jpg"; }
 
 /// The answer to a probe (also sent by itself when the node starts, as a Hello would be).
 inline std::string probe_match(const OnvifConfig& c, const std::string& relates_to, const std::string& message_uuid) {

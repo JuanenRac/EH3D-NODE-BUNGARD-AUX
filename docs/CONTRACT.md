@@ -4,6 +4,10 @@ The programs of the machine (the server, the desktop programs, the phones) read 
 
 Nothing in this page has been checked against a head on a machine: it is checked against the simulator.
 
+## HTTPS only
+
+With `web.mode = https` plain HTTP only redirects (`308`) to the same address over HTTPS: none of the requests of this page is answered in clear, with or without the token. A program has to speak HTTPS to the node and trust its own certificate by its SHA-256 fingerprint (`cert_sha256` in the settings of the panel). If the HTTPS server cannot start, port 80 serves the panel alone: these requests answer `404` and the two routes of the server update `403 https_required`.
+
 ## `GET /api/status`
 
 Always answered, with or without the token. One line of JSON; a program must ignore a key it does not know.
@@ -49,7 +53,7 @@ Always answered, with or without the token. One line of JSON; a program must ign
 | `protect_trips` | number | how many times the protect output has opened since the start |
 | `protect_last` | text | why it opened last (`none` when it has not) |
 | `protect_last_s` | number | the running time, in seconds, of the last opening; -1 when it has not opened |
-| `protect_latched` | bool | the protect output is held open until a person acknowledges it (setting `protect_latch`), even if no cause is present any more |
+| `protect_latched` | bool | the protect output is held open until a person acknowledges it (setting `protect_latch`), even if no cause is present any more; it is kept through a restart and a loss of power |
 
 The server hands the answer on as it is and reads none of its keys itself; a program that reads the status must ignore a key it does not know, and treat a key that is missing as not known.
 
@@ -102,13 +106,15 @@ The verdict is `fail` when any code of severity `fail` is raised, `warn` when th
 | `AUX-L05` | info | the calibration of the laser is allowed | `laser_calibration_enabled` |
 | `AUX-R01` | warn | the pulses of the speed sensor are noisy | `rpm_input` |
 | `AUX-R02` | fail | the spindle turns faster than `rpm_max` | `rpm_max` |
-| `AUX-R03` | fail | the spindle is ordered to turn and the speed sensor reads 0 rpm (stalled) | `rpm_input` |
+| `AUX-R03` | fail | the spindle is ordered to turn and the speed sensor reads 0 rpm (stalled); only the simulator raises it, the node has nothing that says the spindle was ordered | `rpm_input` |
+| `AUX-R04` | fail | the speed measurement is on and has no pin: it always reads 0 rpm | `rpm_gpio` |
 | `AUX-T01` | fail | the temperature sensor is on and gives no reading | `temp_sensor` |
 | `AUX-T02` | warn | the spindle is warm | `temp_warn_c` |
 | `AUX-T03` | fail | the spindle is hot | `temp_critical_c` |
 | `AUX-T04` | warn | several temperature sensors on the wire and none chosen | `temp_rom` |
 | `AUX-P01` | warn | the protect output is switched off in the settings | `protect_output` |
 | `AUX-P02` | warn | the protect output is open: the spindle must not run | |
+| `AUX-P03` | fail | the protect output is on and has no pin: nothing stops the spindle | `protect_gpio` |
 | `AUX-S01` | warn | the ring of LEDs is switched on in the settings but was not found | `light_enabled` |
 | `AUX-S02` | warn | the node has no token: it refuses every command that changes something | `token` |
 | `AUX-S03` | info | RTSP or ONVIF is on and has no password: nobody is served | `stream_password` |
@@ -128,7 +134,7 @@ The verdict is `fail` when any code of severity `fail` is raised, `warn` when th
 
 ## Update sent by EH3D-SERVER
 
-Off from the factory: with `server_update_enabled` on and the key of this node in `server_update_key`, EH3D-SERVER sends a signed image (protocol `eh3d-node-update/1`, described in the server's `docs/NODE_UPDATE.md`). `GET /api/v1/server-update` says the product, the board, the version, whether it is enabled and a nonce that is good once and for a minute (four are kept). `POST /api/v1/server-update/image` carries the `.sig` and the image with an HMAC-SHA256 of the request made with the key (`core/server_update.hpp`). There is no sign-in; the limit of the panel to the home network applies. The proof is checked before a byte of flash is written; a wrong one is counted and braked like a wrong password, in a count of its own. It is refused while the setting is off or there is no key, while the spindle turns or the protect output is held by its latch (the answer is `machine_armed`), and while another image is being written. The image is then checked as an upload is, never with the bench setting, and its version must be the one announced. With HTTPS only for the panel, these two routes still answer on plain HTTP while the setting is on. Tested on a computer against a twin of the node; it has not run on a board.
+Off from the factory: with `server_update_enabled` on and the key of this node in `server_update_key`, EH3D-SERVER sends a signed image (protocol `eh3d-node-update/1`, described in the server's `docs/NODE_UPDATE.md`). `GET /api/v1/server-update` says the product, the board, the version, whether it is enabled and a nonce that is good once and for a minute (four are kept). `POST /api/v1/server-update/image` carries the `.sig` and the image with an HMAC-SHA256 of the request made with the key (`core/server_update.hpp`). There is no sign-in; the limit of the panel to the home network applies. The proof is checked before a byte of flash is written; a wrong one is counted and braked like a wrong password, in a count of its own. It is refused while the setting is off or there is no key, while the spindle turns or the protect output is held by its latch (the answer is `machine_armed`), and while another image is being written. The image is then checked as an upload is, never with the bench setting, and its version must be the one announced. With `web.mode = https` these two routes answer over HTTPS only, like every route of a program that asks for a token or a key: the server has to have the node registered with the scheme `https` and the fingerprint of its certificate confirmed. Tested on a computer against a twin of the node; it has not run on a board.
 
 ## The panel asks for the password again
 

@@ -37,7 +37,7 @@ Bungard CCD ドリル機のヘッドに載せる ESP32-S3 用ファームウェ�
 
 ## Web パネル
 
-ポート 80 で HTTP、443 で HTTPS（証明書はノード自身が生成。モードは `http`、`both`、`https`、初期値 `both`）。8 言語。役割は管理者（すべて）と閲覧者（参照のみ）。誤ったパスワードは速度制限され、許可されていないネットワーク（`admin_sources`）からのリクエストは拒否されます。
+ポート 80 で HTTP、443 で HTTPS（証明書はノード自身が生成。モードは `http`、`both`、`https`、初期値 `both`）。8 言語。役割は管理者（すべて）と閲覧者（参照のみ）。誤ったパスワードは速度制限され、許可されていないネットワーク（`admin_sources`）からのリクエストは拒否されます。`https` モードでは平文の HTTP はリダイレクトするだけです。トークンや鍵を必要とする経路は HTTP では応答しません。HTTPS サーバーを起動できない場合、パネルは修復のため HTTP のまま残りますが、プログラム用の経路は閉じたままです。HTTP しか話さないプログラム（EH3D-SERVER を含む）は状態や測定値を読めなくなります。ONVIF とスナップショットはノード自身の証明書を使う `https://` として通知されますが、多くのビューアーはこれを拒否します。それらには `both` を使ってください。RTSP 映像は HTTP ではないため変わりません。
 
 | ページ | 意味 |
 |---|---|
@@ -47,7 +47,7 @@ Bungard CCD ドリル機のヘッドに載せる ESP32-S3 用ファームウェ�
 | Users | ユーザーと役割の作成・変更・削除、自分のパスワード変更（8〜64 文字）。 |
 | Firmware / Update | 2 つのファームウェアスロット。イメージのアップロード、GitHub リリースからの導入、スロットの切り替えやコピー。 |
 | Log | ノードのログ。 |
-| System | 再起動、工場出荷状態への初期化、定期再起動、タイムゾーンと NTP、設定のエクスポートとインポート（エクスポートには秘密情報が含まれるため非公開にしてください）。 |
+| System | 再起動、工場出荷状態への初期化、定期再起動、タイムゾーンと NTP、設定のエクスポートとインポート（エクスポートには秘密情報が含まれるため非公開にしてください）。人が要求する再起動（再起動、工場出荷状態へのリセット、別スロット、ファームウェアのアップロード、GitHub からのインストール）は、スピンドルの回転中や保護出力の保持中は拒否されます。定期再起動は待機します。 |
 | Help / About | 各ページのヘルプ項目。 |
 
 **一部の操作ではパスワードの再入力が必要です。** ログイン中のセッションだけでは、次のことはできません：ユーザーの作成、パスワードの変更（自分のものも含む）、管理者権限の付与、工場出荷状態への初期化、そして`protect_output`、`protect_latch`、`temp_sensor`、`temp_rom`、`temp_critical_c`、`temp_stale_ms`、`ntc_*`、`rpm_enabled`、`rpm_max`、`rpm_pulses_per_rev`、`rpm_stale_ms`、`rpm_input`、`rpm_edge`、`rpm_auto_threshold`、`rpm_threshold_*`、`stream_brake_*` の変更、または `stream_allow_plain`、`laser_calibration_enabled`、`allow_unsigned_upload` の有効化。ノードがログインしているユーザーのパスワードを求め、ノード自身が確認します（リクエスト本文の `password_again`。自分のパスワードを変える場合は `current`）。誤ったパスワードはログインと同じ回数制限に数えられ、パスワードは保存も記録もされません。設定のエクスポート（ファイルには秘密情報が含まれます。`POST /api/v1/config/export`）、ユーザーの削除、アクセストークン（`token`, `stream_user`, `stream_password`）の変更、ネットワーク設定（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`）の変更でも再入力が必要です。ほかの設定と権限の取り下げはこれまでどおりです。`server_update_enabled` または `aux_token_in_query` の有効化と `server_update_key` の変更でも求められます。
@@ -56,7 +56,7 @@ Bungard CCD ドリル機のヘッドに載せる ESP32-S3 用ファームウェ�
 
 `/api/status` は常に応答します。その他は `Authorization: Bearer` のトークンが必要です（`?token=` は `aux_token_in_query` がオンの場合のみ読み取ります。出荷時はオフです。アドレスはログに残ることがあります）。詳細は CONTRACT.md。
 
-**EH3D-SERVER から送られる更新**（出荷時はオフ）：`GET /api/v1/server-update` と `POST /api/v1/server-update/image`。ログインは不要です。各リクエストには、このノードのキーと一度限りのノンスで作った証明が必要です。イメージはリリースの署名があり、このボード用で、より新しい場合だけインストールされ、スピンドルの回転中や保護出力の保持中は拒否されます。HTTPS モードでも、設定がオンの間はこの 2 つの経路は HTTP でも応答します。コンピューター上でのみテスト済みです。
+**EH3D-SERVER から送られる更新**（出荷時はオフ）：`GET /api/v1/server-update` と `POST /api/v1/server-update/image`。ログインは不要です。各リクエストには、このノードのキーと一度限りのノンスで作った証明が必要です。イメージはリリースの署名があり、このボード用で、より新しい場合だけインストールされ、スピンドルの回転中や保護出力の保持中は拒否されます。`https` モードではこの 2 つの経路は HTTPS でのみ応答します。EH3D-SERVER にノードをスキーム `https` で登録し、証明書のフィンガープリントを確認してください。コンピューター上でのみテスト済みです。
 
 | リクエスト | 意味 |
 |---|---|
@@ -95,7 +95,7 @@ PUT  /api/v1/config head account
 | `stream_brake_tries` | `5` | 送信元をロックするまでの失敗回数。 |
 | `laser_samples / laser_offset_mm` | `7 / 0` | 1 測定あたりの読み取り数と刃先上のオフセット。 |
 | `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | 信頼する距離（mm）。 |
-| `laser_sigma_max_mm` | `0.15` | 許容する最大ばらつき（mm）。 |
+| `laser_sigma_max_mm` | `0.15` | 許容する最大ばらつき（mm）。ノードのセンサーは整数のミリメートルを返すため、1 mm までのばらつきは常に許容され、0.29 mm 未満は報告されません。 |
 | `laser_calibration_enabled` | `off` | レーザー校正を許可。 |
 | `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | 1 回転のパルス数と警報回転数。 |
 | `rpm_input` | `digital` | `digital` または `analog` 入力。 |
@@ -131,13 +131,15 @@ PUT  /api/v1/config head account
 | `AUX-L05` | info | 校正が許可されている。 |
 | `AUX-R01` | warn | 回転パルスにノイズ。 |
 | `AUX-R02` | fail | `rpm_max` 超過。 |
-| `AUX-R03` | fail | 回転指令中だが 0 rpm。 |
+| `AUX-R03` | fail | 回転指令中だが 0 rpm。シミュレーターのみ：ノードはスピンドルが指令されたかどうかを知りません。 |
+| `AUX-R04` | fail | 速度計測がオンなのにピンがありません。 |
 | `AUX-T01` | fail | 温度センサーが読めない。 |
 | `AUX-T02` | warn | スピンドルが温かい。 |
 | `AUX-T03` | fail | スピンドルが高温。 |
 | `AUX-T04` | warn | センサーが複数あり未選択（`temp_rom`）。 |
 | `AUX-P01` | warn | 保護出力が無効。 |
 | `AUX-P02` | warn | 保護出力が開いている。 |
+| `AUX-P03` | fail | 保護出力がオンなのにピンがありません。 |
 | `AUX-S01` | warn | LED リングが見つからない。 |
 | `AUX-S02` | warn | トークンなし。 |
 | `AUX-S03` | info | パスワードなしで RTSP/ONVIF が有効。 |

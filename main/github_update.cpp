@@ -37,6 +37,7 @@
 #include "slot_flash.hpp"
 #include "core/semver.hpp"
 #include "node_guard.hpp"
+#include "head.hpp"
 
 namespace eh3d::github_update {
 namespace {
@@ -306,6 +307,7 @@ InstallResult install(const char* repo, const CheckResult& offer) {
     result.error = "not_newer";
     return result;
   }
+  if (head::update_blocked()) { result.error = "spindle_busy"; return result; }   // the spindle may have been started while the image came down
   if (esp_ota_set_boot_partition(target) != ESP_OK) { result.error = "ota_boot"; return result; }
   image.keep();
   ESP_LOGW(kTag, "firmware %s (%u bytes) installed from GitHub in %s", description.version, static_cast<unsigned>(total), target->label);

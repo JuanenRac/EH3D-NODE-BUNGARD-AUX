@@ -37,7 +37,7 @@ Manter BOOT 8 s nos primeiros 30 s após ligar apaga definições e utilizadores
 
 ## Painel web
 
-HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo `http`, `both` ou `https`; por predefinição `both`). Oito idiomas. Funções: administrador (tudo) e leitor (só lê). Palavras-passe erradas são travadas e pedidos de redes não permitidas (`admin_sources`) são recusados.
+HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo `http`, `both` ou `https`; por predefinição `both`). Oito idiomas. Funções: administrador (tudo) e leitor (só lê). Palavras-passe erradas são travadas e pedidos de redes não permitidas (`admin_sources`) são recusados. No modo `https` o HTTP simples só redireciona: nenhuma rota que peça um token ou uma chave responde por ele, e se o servidor HTTPS não puder arrancar, o painel continua em HTTP para ser reparado mas as rotas dos programas ficam fechadas. Um programa que só fala HTTP, incluindo o EH3D-SERVER, já não consegue ler o estado nem as medidas. O ONVIF e a fotografia são anunciados como `https://` com o certificado do próprio nó, que muitos visualizadores recusam. Para isso use `both`. O vídeo RTSP não é HTTP e não muda.
 
 | Página | Significado |
 |---|---|
@@ -47,7 +47,7 @@ HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo
 | Users | Criar, alterar e eliminar utilizadores e funções; alterar a própria palavra-passe (8 a 64 caracteres). |
 | Firmware / Update | As duas ranhuras de firmware; carregar uma imagem, instalar a partir da release do GitHub, mudar ou copiar ranhura. |
 | Log | O registo do nó. |
-| System | Reinício, reposição de fábrica, reinício periódico, fuso horário e NTP, exportar e importar definições (a exportação contém segredos: guarde-a em privado). |
+| System | Reinício, reposição de fábrica, reinício periódico, fuso horário e NTP, exportar e importar definições (a exportação contém segredos: guarde-a em privado). Qualquer reinício pedido por uma pessoa (reiniciar, repor de fábrica, outra ranhura, enviar um firmware ou instalá-lo do GitHub) é recusado enquanto o eixo-árvore roda ou a saída de proteção está retida; o reinício periódico espera. |
 | Help / About | Um tópico de ajuda por página. |
 
 **Algumas ações pedem novamente a palavra-passe.** A sessão aberta não basta para: criar um utilizador, alterar qualquer palavra-passe (a própria também), tornar alguém administrador, repor o nó de fábrica ou alterar `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, ou ativar `stream_allow_plain`, `laser_calibration_enabled` ou `allow_unsigned_upload`. O nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido; `current` ao alterar a própria palavra-passe). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. Também é pedida para exportar as definições (o ficheiro contém os segredos; `POST /api/v1/config/export`), eliminar um utilizador, alterar o token de acesso (`token`, `stream_user`, `stream_password`) e alterar uma definição de rede (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). As restantes definições são guardadas como antes, tal como retirar um direito. Também é pedida para ativar `server_update_enabled` ou `aux_token_in_query` e para alterar `server_update_key`.
@@ -56,7 +56,7 @@ HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo
 
 `/api/status` responde sempre. Os outros exigem o token como `Authorization: Bearer` (`?token=` só é lido com `aux_token_in_query` ligado, desligado de fábrica: um endereço pode ficar em registos). Detalhes em CONTRACT.md.
 
-**Atualização enviada pelo EH3D-SERVER** (desligada de fábrica): `GET /api/v1/server-update` e `POST /api/v1/server-update/image`, sem iniciar sessão. Cada pedido leva uma prova feita com a chave deste nó e um número de utilização única. A imagem só é instalada com a assinatura das versões publicadas, para esta placa e mais recente, e é recusada enquanto o fuso roda ou a saída de proteção está retida. No modo HTTPS estas duas rotas respondem também por HTTP enquanto a definição estiver ligada. Testado apenas num computador.
+**Atualização enviada pelo EH3D-SERVER** (desligada de fábrica): `GET /api/v1/server-update` e `POST /api/v1/server-update/image`, sem iniciar sessão. Cada pedido leva uma prova feita com a chave deste nó e um número de utilização única. A imagem só é instalada com a assinatura das versões publicadas, para esta placa e mais recente, e é recusada enquanto o fuso roda ou a saída de proteção está retida. No modo `https` estas duas rotas só respondem por HTTPS: registe o nó no EH3D-SERVER com o esquema `https` e confirme a impressão digital do seu certificado. Testado apenas num computador.
 
 | Pedido | Significado |
 |---|---|
@@ -95,7 +95,7 @@ Editam-se no painel; as chaves são as de `head.cfg.example`, que as lista todas
 | `stream_brake_tries` | `5` | Acessos errados antes de bloquear. |
 | `laser_samples / laser_offset_mm` | `7 / 0` | Leituras por medição e desvio acima da ponta. |
 | `laser_range_min_mm - laser_range_max_mm` | `20 - 400` | Distância fiável, mm. |
-| `laser_sigma_max_mm` | `0.15` | Dispersão máxima aceite, mm. |
+| `laser_sigma_max_mm` | `0.15` | Dispersão máxima aceite, mm. O sensor do nó dá milímetros inteiros, por isso uma dispersão até 1 mm é sempre aceite e nunca se indica uma inferior a 0,29 mm. |
 | `laser_calibration_enabled` | `off` | Permitir calibração. |
 | `rpm_pulses_per_rev / rpm_max` | `1 / 65000` | Impulsos por volta e velocidade de alarme. |
 | `rpm_input` | `digital` | Entrada `digital` ou `analog`. |
@@ -131,13 +131,15 @@ Códigos de autoverificação (em `selfcheck_codes`; o veredicto é `ok`, `warn`
 | `AUX-L05` | info | Calibração permitida. |
 | `AUX-R01` | warn | Impulsos com ruído. |
 | `AUX-R02` | fail | Acima de `rpm_max`. |
-| `AUX-R03` | fail | Mandada rodar mas lê 0 rpm. |
+| `AUX-R03` | fail | Mandada rodar mas lê 0 rpm. Só no simulador: o nó não sabe se o eixo-árvore foi mandado rodar. |
+| `AUX-R04` | fail | Medição de velocidade ligada sem pino. |
 | `AUX-T01` | fail | O sensor de temperatura não lê. |
 | `AUX-T02` | warn | Árvore morna. |
 | `AUX-T03` | fail | Árvore quente. |
 | `AUX-T04` | warn | Vários sensores e nenhum escolhido (`temp_rom`). |
 | `AUX-P01` | warn | Saída de proteção desativada. |
 | `AUX-P02` | warn | Saída de proteção aberta. |
+| `AUX-P03` | fail | Saída de proteção ligada sem pino. |
 | `AUX-S01` | warn | Anel de LED não encontrado. |
 | `AUX-S02` | warn | Sem token. |
 | `AUX-S03` | info | RTSP/ONVIF ligados sem palavra-passe. |

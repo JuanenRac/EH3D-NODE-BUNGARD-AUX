@@ -271,6 +271,12 @@ static void onvif() {
     CHECK(has(a.body, "<tt:Uri>rtsp://10.0.0.5:554/stream1</tt:Uri>"));
     a = onvif_handle(c, envelope("GetSnapshotUri", good), "");
     CHECK(has(a.body, "http://10.0.0.5:80/snapshot.jpg"));
+    // in the https only mode plain HTTP gives nothing: the addresses told are the ones over HTTPS
+    OnvifConfig secure = c;
+    secure.https = true;
+    secure.http_port = 443;
+    CHECK(device_url(secure) == "https://10.0.0.5:443/onvif/device_service" && media_url(secure) == "https://10.0.0.5:443/onvif/media_service" &&
+          snapshot_url(secure) == "https://10.0.0.5:443/snapshot.jpg");
     a = onvif_handle(c, envelope("GetVideoEncoderConfigurationOptions", good), "");
     CHECK(has(a.body, "<tt:Width>1600</tt:Width>") && has(a.body, "<tt:Width>160</tt:Width>") && has(a.body, "<tt:Max>30</tt:Max>"));
     a = onvif_handle(c, envelope("GetDeviceInformation", good), "");
@@ -544,6 +550,12 @@ static void the_routes_of_the_programs_filter_the_source_and_brake_wrong_tokens(
 }
 
 int main() {
+    {
+        constexpr std::int64_t s = 1000000;
+        CHECK(!rtsp_silent_too_long(false, false, 20 * s, 0, 0, 20 * s, 60) && rtsp_silent_too_long(false, false, 21 * s, 0, 0, 20 * s, 60));
+        CHECK(!rtsp_silent_too_long(true, true, 100 * s, 0, 10 * s, 20 * s, 60) && rtsp_silent_too_long(true, true, 101 * s, 0, 10 * s, 20 * s, 60));
+        CHECK(!rtsp_silent_too_long(true, false, 1000 * s, 0, 0, 20 * s, 60));   // paused, or by TCP
+    }
     the_brake_locks_a_source_after_its_free_tries_and_doubles_the_wait();
     the_password_is_not_taken_as_it_is_unless_the_setting_says_so();
     a_user_token_is_good_once_and_only_when_it_is_fresh();
