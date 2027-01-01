@@ -102,6 +102,11 @@ protect_output = on
 protect_latch = off
 # after an overspeed the output closes again only when the speed is this many rpm below rpm_max (0: as soon as the speed is not above rpm_max)
 rpm_hysteresis = 0
+# with the run input wired (spindle_run_gpio, taken before the protect contact): on: an order to turn with no pulse after rpm_start_ms opens the protect output
+rpm_require_pulses = off
+rpm_start_ms = 3000
+# the run input: off: high means ordered to turn; on: low means ordered
+spindle_run_active_low = off
 
 # the self-check: the node judges its own status and says it with codes in /api/status (selfcheck, selfcheck_codes); a laser reading older than this many seconds is reported, and for this many seconds after the start a reading that is not there yet is not a fault
 selfcheck_enabled = on
@@ -127,3 +132,4 @@ i2c_sda_gpio = -1
 i2c_scl_gpio = -1
 onewire_gpio = -1
 ntc_gpio = -1
+spindle_run_gpio = -1

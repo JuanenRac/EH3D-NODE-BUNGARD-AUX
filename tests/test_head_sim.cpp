@@ -101,6 +101,21 @@ static void latch_through_a_restart() {
     CHECK(after.apply(ProtectReason::None, true) == ProtectReason::TooFast);
     CHECK(after.acknowledge() == AckResult::Cleared && !after.held());
     CHECK(protect_reason_from("none") == ProtectReason::None && protect_reason_from("") == ProtectReason::None);
+    CHECK(protect_reason_from("no_pulses") == ProtectReason::NoPulses);
+    {   // an order to turn with no pulse opens the output only when it is asked for, and only after the time to start
+        std::vector<Problem> problems;
+        const Settings asked = parse_settings("spindle_run_gpio = 14\nrpm_require_pulses = on\n", problems);
+        CHECK(problems.empty() && asked.rpm_require_pulses);
+        CHECK(!parse_settings("rpm_require_pulses = on\n", problems).rpm_require_pulses && problems.size() == 1);
+        RunOrder order;
+        order.update(true, 1000);
+        CHECK(!order.overdue(3999, 3000));
+        CHECK(order.overdue(4000, 3000));
+        CHECK(protect_reason(asked, 0.0, Heat::Ok, ProtectReason::None, true) == ProtectReason::NoPulses);
+        CHECK(protect_reason(Settings{}, 0.0, Heat::Ok, ProtectReason::None, true) == ProtectReason::None);
+        order.update(false, 5000);
+        CHECK(!order.overdue(9000, 3000));
+    }
 }
 
 static std::string codes_of(const HeadSim& sim) { return parsed(json_status(sim.status())).string_or("selfcheck_codes", "?"); }

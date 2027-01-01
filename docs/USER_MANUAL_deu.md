@@ -50,7 +50,7 @@ HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus 
 | System | Neustart, Werksreset, periodischer Neustart, Zeitzone und NTP, Einstellungen exportieren und importieren (der Export enthält Geheimnisse: privat halten). Jeder von einer Person verlangte Neustart (Neustart, Werksreset, anderer Slot, Firmware-Upload oder Installation von GitHub) wird abgelehnt, solange die Spindel dreht oder der Schutzausgang verriegelt ist; der periodische Neustart wartet. |
 | Help / About | Ein Hilfethema je Seite. |
 
-**Manches verlangt das Passwort erneut.** Eine offene Sitzung allein genügt nicht, um: einen Benutzer anzulegen, irgendein Passwort zu ändern (auch das eigene), jemanden zum Administrator zu machen, den Knoten auf Werkseinstellungen zurückzusetzen oder Folgendes zu ändern: `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `temp_warn_c`, `temp_hysteresis_c`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_hysteresis`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*` oder das Einschalten von `stream_allow_plain`, `laser_calibration_enabled` oder `allow_unsigned_upload`. Der Knoten verlangt das Passwort der angemeldeten Person und prüft es selbst (`password_again` im Inhalt der Anfrage; `current` beim Ändern des eigenen Passworts). Falsche Passwörter zählen für dieselbe Grenze wie bei der Anmeldung, und das Passwort wird nie gespeichert oder protokolliert. Es wird auch verlangt, um die Einstellungen zu exportieren (die Datei enthält die Geheimnisse; `POST /api/v1/config/export`), einen Benutzer zu löschen, das Zugriffstoken (`token`, `stream_user`, `stream_password`) oder eine Netzwerkeinstellung (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`) zu ändern. Alle anderen Einstellungen werden wie bisher gespeichert, ebenso das Entziehen eines Rechts. Es wird auch zum Einschalten von `server_update_enabled` oder `aux_token_in_query` und zum Ändern von `server_update_key` verlangt.
+**Manches verlangt das Passwort erneut.** Eine offene Sitzung allein genügt nicht, um: einen Benutzer anzulegen, irgendein Passwort zu ändern (auch das eigene), jemanden zum Administrator zu machen, den Knoten auf Werkseinstellungen zurückzusetzen oder Folgendes zu ändern: `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `temp_warn_c`, `temp_hysteresis_c`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_hysteresis`, `rpm_require_pulses`, `rpm_start_ms`, `spindle_run_*`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*` oder das Einschalten von `stream_allow_plain`, `laser_calibration_enabled` oder `allow_unsigned_upload`. Der Knoten verlangt das Passwort der angemeldeten Person und prüft es selbst (`password_again` im Inhalt der Anfrage; `current` beim Ändern des eigenen Passworts). Falsche Passwörter zählen für dieselbe Grenze wie bei der Anmeldung, und das Passwort wird nie gespeichert oder protokolliert. Es wird auch verlangt, um die Einstellungen zu exportieren (die Datei enthält die Geheimnisse; `POST /api/v1/config/export`), einen Benutzer zu löschen, das Zugriffstoken (`token`, `stream_user`, `stream_password`) oder eine Netzwerkeinstellung (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`) zu ändern. Alle anderen Einstellungen werden wie bisher gespeichert, ebenso das Entziehen eines Rechts. Es wird auch zum Einschalten von `server_update_enabled` oder `aux_token_in_query` und zum Ändern von `server_update_key` verlangt.
 
 ## Schnittstellen
 
@@ -131,7 +131,7 @@ Codes der Selbstprüfung (in `selfcheck_codes`; das Urteil ist `ok`, `warn` oder
 | `AUX-L05` | info | Kalibrierung erlaubt. |
 | `AUX-R01` | warn | Verrauschte Drehzahlimpulse. |
 | `AUX-R02` | fail | Über `rpm_max`. |
-| `AUX-R03` | fail | Lauf befohlen, aber 0 U/min. Nur im Simulator: Der Knoten weiß nicht, ob die Spindel angefordert wurde. |
+| `AUX-R03` | fail | Seit länger als `rpm_start_ms` Lauf befohlen und 0 U/min. Braucht den Laufeingang (`spindle_run_gpio`); mit `rpm_require_pulses` öffnet auch der Schutzausgang (`no_pulses`) und bleibt offen, bis der Befehl zurückgenommen wird. |
 | `AUX-R04` | fail | Drehzahlmessung eingeschaltet ohne Pin. |
 | `AUX-T01` | fail | Temperatursensor liefert nichts. |
 | `AUX-T02` | warn | Spindel warm. |
@@ -150,7 +150,7 @@ Antworten der Anfragen:
 | Code | Bedeutung |
 |---|---|
 | `too_few / too_noisy / out_of_range / no_readings` | Messung unbrauchbar (`why`). |
-| `too_fast / hot / sensor_silent` | Warum der Schutzausgang offen ist. |
+| `too_fast / hot / sensor_silent / no_pulses` | Warum der Schutzausgang offen ist. |
 | `409 still_active` | Ursache besteht noch. |
 | `400 bad_request + key` | Ein Wort passt nicht. |
 | `503 no camera / no picture / no_light` | Kamera oder Ring fehlt. |

@@ -50,7 +50,7 @@ HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique
 | System | Redémarrage, remise d'usine, redémarrage périodique, fuseau et NTP, export et import des réglages (l'export contient des secrets : à garder privé). Tout redémarrage demandé par une personne (redémarrage, réinitialisation d'usine, autre emplacement, envoi d'un firmware ou installation depuis GitHub) est refusé tant que la broche tourne ou que la sortie de protection est retenue ; le redémarrage périodique attend. |
 | Help / About | Une rubrique d'aide par page. |
 
-**Certaines actions redemandent le mot de passe.** Une session ouverte ne suffit pas pour : créer un utilisateur, changer un mot de passe (le sien aussi), nommer un administrateur, réinitialiser le nœud aux réglages d'usine ou modifier `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `temp_warn_c`, `temp_hysteresis_c`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_hysteresis`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, ou l'activation de `stream_allow_plain`, `laser_calibration_enabled` ou `allow_unsigned_upload`. Le nœud demande le mot de passe de la personne connectée et le vérifie lui-même (`password_again` dans le corps de la requête ; `current` pour changer son propre mot de passe). Les mots de passe erronés comptent dans la même limite que la connexion, et le mot de passe n'est jamais enregistré ni journalisé. Il est aussi demandé pour exporter les réglages (le fichier contient les secrets ; `POST /api/v1/config/export`), supprimer un utilisateur, changer le jeton d'accès (`token`, `stream_user`, `stream_password`) et changer un réglage réseau (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). Les autres réglages sont enregistrés comme avant, de même que le retrait d'un droit. Il est aussi demandé pour activer `server_update_enabled` ou `aux_token_in_query` et pour changer `server_update_key`.
+**Certaines actions redemandent le mot de passe.** Une session ouverte ne suffit pas pour : créer un utilisateur, changer un mot de passe (le sien aussi), nommer un administrateur, réinitialiser le nœud aux réglages d'usine ou modifier `protect_output`, `protect_latch`, `temp_sensor`, `temp_rom`, `temp_critical_c`, `temp_stale_ms`, `temp_warn_c`, `temp_hysteresis_c`, `ntc_*`, `rpm_enabled`, `rpm_max`, `rpm_pulses_per_rev`, `rpm_stale_ms`, `rpm_hysteresis`, `rpm_require_pulses`, `rpm_start_ms`, `spindle_run_*`, `rpm_input`, `rpm_edge`, `rpm_auto_threshold`, `rpm_threshold_*`, `stream_brake_*`, ou l'activation de `stream_allow_plain`, `laser_calibration_enabled` ou `allow_unsigned_upload`. Le nœud demande le mot de passe de la personne connectée et le vérifie lui-même (`password_again` dans le corps de la requête ; `current` pour changer son propre mot de passe). Les mots de passe erronés comptent dans la même limite que la connexion, et le mot de passe n'est jamais enregistré ni journalisé. Il est aussi demandé pour exporter les réglages (le fichier contient les secrets ; `POST /api/v1/config/export`), supprimer un utilisateur, changer le jeton d'accès (`token`, `stream_user`, `stream_password`) et changer un réglage réseau (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`). Les autres réglages sont enregistrés comme avant, de même que le retrait d'un droit. Il est aussi demandé pour activer `server_update_enabled` ou `aux_token_in_query` et pour changer `server_update_key`.
 
 ## Interfaces
 
@@ -131,7 +131,7 @@ Codes d'auto-contrôle (dans `selfcheck_codes` ; le verdict est `ok`, `warn` ou 
 | `AUX-L05` | info | Étalonnage autorisé. |
 | `AUX-R01` | warn | Impulsions bruitées. |
 | `AUX-R02` | fail | Au-dessus de `rpm_max`. |
-| `AUX-R03` | fail | Marche ordonnée mais 0 tr/min. Seulement dans le simulateur : le nœud ne sait pas si la broche a été commandée. |
+| `AUX-R03` | fail | Marche ordonnée depuis plus de `rpm_start_ms` et 0 tr/min. Nécessite l'entrée marche (`spindle_run_gpio`) ; avec `rpm_require_pulses` la protection s'ouvre aussi (`no_pulses`) et reste ouverte jusqu'au retrait de l'ordre. |
 | `AUX-R04` | fail | Mesure de vitesse activée sans broche GPIO. |
 | `AUX-T01` | fail | Le capteur de température ne lit pas. |
 | `AUX-T02` | warn | Broche tiède. |
@@ -150,7 +150,7 @@ Réponses des requêtes :
 | Code | Signification |
 |---|---|
 | `too_few / too_noisy / out_of_range / no_readings` | Mesure inutilisable (`why`). |
-| `too_fast / hot / sensor_silent` | Pourquoi la protection est ouverte. |
+| `too_fast / hot / sensor_silent / no_pulses` | Pourquoi la protection est ouverte. |
 | `409 still_active` | La cause est toujours là. |
 | `400 bad_request + key` | Un mot ne convient pas. |
 | `503 no camera / no picture / no_light` | Caméra ou anneau absent. |

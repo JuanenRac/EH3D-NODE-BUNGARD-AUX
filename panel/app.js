@@ -562,7 +562,7 @@ function patchStatus() {
   setPill("st-p-heat", heat[0], heat[1]);
   setText("sp-temp", typeof m.temp_c === "number" ? m.temp_c.toFixed(1) + " °C" : t("stNoTemp"));
   setPill("st-p-protect", t(m.protect_open ? "stProtectOpen" : "stProtectClosed"), m.protect_open ? "warn" : "ok");
-  const causes = { too_fast: "stProtectCause_too_fast", hot: "stProtectCause_hot", sensor_silent: "stProtectCause_sensor_silent" };
+  const causes = { too_fast: "stProtectCause_too_fast", hot: "stProtectCause_hot", sensor_silent: "stProtectCause_sensor_silent", no_pulses: "stProtectCause_no_pulses" };
   const nowWhy = m.protect_open && causes[m.protect_reason] ? t("stProtectNow", t(causes[m.protect_reason])) : "";
   const lastWhy = m.protect_trips > 0 && causes[m.protect_last] ? t("stProtectLast", m.protect_trips, t(causes[m.protect_last])) : "";
   setText("st-protect-why", [nowWhy, lastWhy].filter(Boolean).join(" "));
@@ -645,6 +645,7 @@ function headPage() {
         h.rpm_enabled ? el("div", { class: "row" }, num("fPulses", "rpm_pulses_per_rev", 1, 64, "1"), num("fRpmMax", "rpm_max", 1000, 200000, "65000"), num("fRpmHyst", "rpm_hysteresis", 0, 50000, "0"), num("fRpmStale", "rpm_stale_ms", 200, 10000, "1500")) : null,
         h.rpm_enabled ? el("div", { class: "row" }, hf("fRpmInput", "rpm_input", { type: "select", rerender: true, options: [["digital", t("rpmDigital")], ["analog", t("rpmAnalog")]] }), hf("fRpmEdge", "rpm_edge", { type: "select", options: [["rising", t("edgeRising")], ["falling", t("edgeFalling")]] })) : null,
         h.rpm_enabled && h.rpm_input === "analog" ? el("div", { class: "row" }, hf("fRpmAuto", "rpm_auto_threshold", { type: "checkbox", rerender: true }), h.rpm_auto_threshold ? null : num("fRpmThHi", "rpm_threshold_hi_mv", 50, 3300, "2000"), h.rpm_auto_threshold ? null : num("fRpmThLo", "rpm_threshold_lo_mv", 0, 3250, "1000")) : null,
+        h.rpm_enabled ? el("div", { class: "row" }, hf("fRpmRequire", "rpm_require_pulses", { type: "checkbox", hint: t("fRpmRequireHint") }), num("fRpmStart", "rpm_start_ms", 500, 30000, "3000"), hf("fRunLow", "spindle_run_active_low", { type: "checkbox" })) : null,
         hf("fTempSensor", "temp_sensor", { type: "select", rerender: true, options: [["none", t("tempNone")], ["ds18b20", "DS18B20"], ["ntc", "NTC"], ["mlx90614", "MLX90614"]] }),
         h.temp_sensor === "ds18b20" ? el("div", { class: "row" }, hf("fTempRes", "temp_resolution", { type: "select", options: [["9", "9"], ["10", "10"], ["11", "11"], ["12", "12"]] }), hf("fTempRom", "temp_rom", { max: 16, hint: t("hTempRom") })) : null,
         h.temp_sensor === "ntc" ? el("div", { class: "row" }, num("fNtcSeries", "ntc_series_ohm", 100, 1000000, "10000", { step: "any" }), num("fNtcR25", "ntc_r25_ohm", 100, 1000000, "10000", { step: "any" }), num("fNtcBeta", "ntc_beta", 1000, 10000, "3950", { step: "any" })) : null,
@@ -654,7 +655,7 @@ function headPage() {
         note(t("hSpindleSafety"), "bad")),
       card(t("hPins"), el("p", { class: "muted" }, t("hPinsIntro")),
         el("div", { class: "row" }, num("fPinRpm", "rpm_gpio", -1, 48, "-1"), num("fPinRpmAnalog", "rpm_analog_gpio", -1, 10, "-1"), num("fPinProtect", "protect_gpio", -1, 48, "-1"), num("fPinLight", "light_gpio", -1, 48, "-1")),
-        el("div", { class: "row" }, num("fPinSda", "i2c_sda_gpio", -1, 48, "-1"), num("fPinScl", "i2c_scl_gpio", -1, 48, "-1"), num("fPinOnewire", "onewire_gpio", -1, 48, "-1"), num("fPinNtc", "ntc_gpio", -1, 20, "-1"))),
+        el("div", { class: "row" }, num("fPinSda", "i2c_sda_gpio", -1, 48, "-1"), num("fPinScl", "i2c_scl_gpio", -1, 48, "-1"), num("fPinOnewire", "onewire_gpio", -1, 48, "-1"), num("fPinNtc", "ntc_gpio", -1, 20, "-1"), num("fPinRun", "spindle_run_gpio", -1, 48, "-1"))),
       card(t("mUpload"),
         hf("fAllowUnsigned", "allow_unsigned_upload", { type: "checkbox", rerender: true, hint: t("fAllowUnsignedHint") }),
         h.allow_unsigned_upload ? note(t("allowUnsignedWarn"), "bad") : null,

@@ -54,6 +54,8 @@ volatile bool protect_is_open = true;
 std::mutex protect_lock;
 bungard_aux::ProtectLog protect_log;
 bungard_aux::ProtectLatch protect_latch;   // guarded by protect_lock, like the log
+bungard_aux::RunOrder run_order;   // the watch task only
+bool run_overdue = false;          // guarded by protect_lock
 // the temperature is read by a task of its own (a DS18B20 takes up to 750 ms to convert); this lock guards what it leaves for the others
 std::mutex thermal_lock;
 double temp_now_c = 0.0;
@@ -232,6 +234,10 @@ std::string live_json_now() {
     }
     s.protect_unwired = settings.protect_output && settings.protect_gpio < 0;
     s.rpm_unwired = settings.rpm_enabled && (settings.rpm_input == bungard_aux::RpmInput::Analog ? settings.rpm_analog_gpio : settings.rpm_gpio) < 0;
+    {
+        std::lock_guard<std::mutex> guard(protect_lock);
+        s.spindle_ordered = run_overdue;
+    }
     bungard_aux::apply_self_check(s, settings);
     return bungard_aux::json_status(s);
 }
@@ -499,12 +505,16 @@ void watch_task(void*) {
         esp_task_wdt_reset();
         eh3d::nodeguard::beat("watch");   // the guard tells a watch task that does not come round (it is the one that writes the protect output)
         double rpm = settings.rpm_enabled ? sensors::rpm_now() : 0.0;
+        const std::uint32_t now_ms = static_cast<std::uint32_t>(esp_timer_get_time() / 1000);
+        run_order.update(sensors::spindle_run_ordered(), now_ms);
+        const bool overdue = run_order.overdue(now_ms, settings.rpm_start_ms);
         const bungard_aux::Heat heat = heat_now();
         bool open = false;
         bungard_aux::ProtectReason held = bungard_aux::ProtectReason::None;
         {
             std::lock_guard<std::mutex> guard(protect_lock);
-            const bungard_aux::ProtectReason live = bungard_aux::protect_reason(settings, rpm, heat, protect_latch.live());
+            run_overdue = overdue;
+            const bungard_aux::ProtectReason live = bungard_aux::protect_reason(settings, rpm, heat, protect_latch.live(), overdue && rpm <= 0.0);
             const std::uint32_t since_start_ms = static_cast<std::uint32_t>(std::min<std::int64_t>(esp_timer_get_time() / 1000, bungard_aux::kSensorStartMs));
             const bungard_aux::ProtectReason reason = protect_latch.apply(live, settings.protect_latch, since_start_ms);   // held open until acknowledged when the latch is on
             held = protect_latch.held_reason();
@@ -600,6 +610,7 @@ std::string measure_json(int samples) { return measure_json_now(samples < 1 ? 1 
 
 bool update_blocked() {
     if (settings.rpm_enabled && sensors::rpm_now() > 0.0) return true;
+    if (sensors::spindle_run_ordered()) return true;   // ordered to turn: a restart would cut it
     std::lock_guard<std::mutex> guard(protect_lock);
     return protect_latch.held();
 }

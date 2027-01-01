@@ -237,16 +237,38 @@ private:
 /// Whether the protect output is open (the spindle must stop): too fast, or too hot. A sensor that is switched on and does not answer counts as hot, so a broken
 /// wire never leaves the spindle unwatched; a sensor that is switched off in the settings is never asked.
 /// Why the protect output is open: what the status tells next to `protect_open`.
-enum class ProtectReason { None, TooFast, Hot, SensorSilent };
+enum class ProtectReason { None, TooFast, Hot, SensorSilent, NoPulses };
+
+/// How long the spindle has been ordered to turn, as the run input says it. `overdue` is true once the order has lasted `start_ms`: from then on a sensor that reads 0 is news.
+class RunOrder {
+public:
+    void update(bool ordered, std::uint32_t now_ms) {
+        if (ordered && !on_) since_ms_ = now_ms;
+        on_ = ordered;
+        if (!ordered) late_ = false;
+    }
+    bool overdue(std::uint32_t now_ms, std::uint32_t start_ms) {
+        if (on_ && static_cast<std::uint32_t>(now_ms - since_ms_) >= start_ms) late_ = true;  // kept, so that the count of milliseconds may wrap
+        return late_;
+    }
+    bool ordered() const { return on_; }
+
+private:
+    bool on_ = false;
+    bool late_ = false;
+    std::uint32_t since_ms_ = 0;
+};
 
 /// `before` is what this look found one look ago: after an overspeed the output closes again only when the speed is `rpm_hysteresis` below `rpm_max` (0: as soon as it is not above `rpm_max`).
-inline ProtectReason protect_reason(const Settings& s, double rpm, Heat heat, ProtectReason before) {
+/// `no_pulses`: the order to turn is older than the time to start and the sensor reads 0 (the caller asks `RunOrder` and the setting `rpm_require_pulses`).
+inline ProtectReason protect_reason(const Settings& s, double rpm, Heat heat, ProtectReason before, bool no_pulses = false) {
     if (!s.protect_output) return ProtectReason::None;
     double fast_above = static_cast<double>(s.rpm_max);
     if (before == ProtectReason::TooFast && s.rpm_hysteresis > 0) fast_above = std::max(0.0, fast_above - static_cast<double>(s.rpm_hysteresis));
     if (s.rpm_enabled && rpm > fast_above) return ProtectReason::TooFast;
     if (s.temp_sensor != TempSensor::None && heat == Heat::Hot) return ProtectReason::Hot;
     if (s.temp_sensor != TempSensor::None && heat == Heat::Unknown) return ProtectReason::SensorSilent;
+    if (s.rpm_enabled && s.rpm_require_pulses && no_pulses) return ProtectReason::NoPulses;
     return ProtectReason::None;
 }
 
@@ -259,6 +281,7 @@ inline const char* protect_reason_text(ProtectReason r) {
         case ProtectReason::TooFast: return "too_fast";
         case ProtectReason::Hot: return "hot";
         case ProtectReason::SensorSilent: return "sensor_silent";
+        case ProtectReason::NoPulses: return "no_pulses";
         case ProtectReason::None: break;
     }
     return "none";
@@ -278,7 +301,7 @@ inline const char* ack_result_text(AckResult r) {
 
 /// The reason a stored text names (`protect_reason_text`); anything else is no reason.
 inline ProtectReason protect_reason_from(const std::string& text) {
-    for (ProtectReason r : {ProtectReason::TooFast, ProtectReason::Hot, ProtectReason::SensorSilent}) {
+    for (ProtectReason r : {ProtectReason::TooFast, ProtectReason::Hot, ProtectReason::SensorSilent, ProtectReason::NoPulses}) {
         if (text == protect_reason_text(r)) return r;
     }
     return ProtectReason::None;

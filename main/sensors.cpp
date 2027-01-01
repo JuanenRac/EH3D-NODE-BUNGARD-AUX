@@ -434,6 +434,15 @@ void init(const bungard_aux::Settings& s) {
         gpio_config(&out);
         gpio_set_level(static_cast<gpio_num_t>(s.protect_gpio), 0);  // low until the node has checked the spindle: the spindle cannot run before
     }
+    if (s.spindle_run_gpio >= 0) {
+        gpio_config_t in = {};
+        in.pin_bit_mask = 1ULL << s.spindle_run_gpio;
+        in.mode = GPIO_MODE_INPUT;
+        // the pull holds the line at "not ordered" while nothing drives it
+        if (s.spindle_run_active_low) in.pull_up_en = GPIO_PULLUP_ENABLE;
+        else in.pull_down_en = GPIO_PULLDOWN_ENABLE;
+        gpio_config(&in);
+    }
     laser_start();
     if (s.temp_sensor == bungard_aux::TempSensor::Ds18b20 && s.onewire_gpio >= 0) wire_init();
     if (s.temp_sensor == bungard_aux::TempSensor::Ntc && s.ntc_gpio >= 0) adc_init();
@@ -479,6 +488,11 @@ bool laser_set_xtalk(double cps) {
     const bool ok = vl53l1x_stop(&laser) == ESP_OK && laser_write(list);
     vl53l1x_start(&laser);
     return ok;
+}
+
+bool spindle_run_ordered() {
+    if (cfg.spindle_run_gpio < 0) return false;
+    return (gpio_get_level(static_cast<gpio_num_t>(cfg.spindle_run_gpio)) != 0) != cfg.spindle_run_active_low;
 }
 
 double rpm_now() {

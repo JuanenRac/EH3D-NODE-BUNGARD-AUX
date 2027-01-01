@@ -107,6 +107,7 @@ struct Settings {
     int i2c_scl_gpio = CONFIG_AUX_I2C_SCL;
     int onewire_gpio = CONFIG_AUX_ONEWIRE_GPIO;        // DS18B20
     int ntc_gpio = CONFIG_AUX_NTC_GPIO;                // NTC thermistor: an analogue input, GPIO 1..20
+    int spindle_run_gpio = -1;                         // input that says the spindle is ordered to turn (the run line of its drive), taken before the protect contact
 
     // the camera (MJPEG over HTTP)
     bool camera_enabled = true;
@@ -158,6 +159,9 @@ struct Settings {
 
     // the speed of the spindle
     bool rpm_enabled = true;
+    bool spindle_run_active_low = false;    // the run input: false: high means ordered (pulled down); true: low means ordered (pulled up)
+    bool rpm_require_pulses = false;        // safety: with the run input wired, an order to turn with no pulse after rpm_start_ms opens the protect output
+    std::uint32_t rpm_start_ms = 3000;      // 500..30000, the time the spindle has to give pulses after the order
     std::uint32_t rpm_pulses_per_rev = 1;   // 1..64
     RpmInput rpm_input = RpmInput::Digital; // digital: the output DO of the sensor on an interrupt; analog: the output AO read by the fast ADC with a Schmitt trigger
     RpmEdge rpm_edge = RpmEdge::Rising;     // which edge of the signal is a pulse (a TCRT5000 module goes low in front of a bright mark: falling)
@@ -281,7 +285,7 @@ inline bool is_ipv4(const std::string& v) {
 
 /// The pins of a settings, in one place.
 inline std::vector<int> pins_of(const Settings& s) {
-    return {s.rpm_gpio, s.rpm_analog_gpio, s.protect_gpio, s.light_gpio, s.i2c_sda_gpio, s.i2c_scl_gpio, s.onewire_gpio, s.ntc_gpio};
+    return {s.rpm_gpio, s.rpm_analog_gpio, s.protect_gpio, s.light_gpio, s.i2c_sda_gpio, s.i2c_scl_gpio, s.onewire_gpio, s.ntc_gpio, s.spindle_run_gpio};
 }
 
 inline bool a_pin_twice(const std::vector<int>& pins) {
@@ -363,6 +367,14 @@ inline Settings parse_settings_over(const Settings& base, const std::string& tex
             pin(s.onewire_gpio);
         } else if (key == "ntc_gpio") {
             pin(s.ntc_gpio, 1, 20);
+        } else if (key == "spindle_run_gpio") {
+            pin(s.spindle_run_gpio);
+        } else if (key == "spindle_run_active_low") {
+            if (flag()) s.spindle_run_active_low = b;
+        } else if (key == "rpm_require_pulses") {
+            if (flag()) s.rpm_require_pulses = b;
+        } else if (key == "rpm_start_ms") {
+            if (num(500, 30000)) s.rpm_start_ms = n;
         } else if (key == "name") {
             if (!val.empty() && val.size() <= 32) s.name = val; else bad("1 to 32 characters");
         } else if (key == "address") {
@@ -553,6 +565,12 @@ inline Settings parse_settings_over(const Settings& base, const std::string& tex
         problems.push_back({0, "protect_gpio", "one pin is used twice; the pins stay as they were"});
         s.rpm_gpio = base.rpm_gpio; s.rpm_analog_gpio = base.rpm_analog_gpio; s.protect_gpio = base.protect_gpio; s.light_gpio = base.light_gpio;
         s.i2c_sda_gpio = base.i2c_sda_gpio; s.i2c_scl_gpio = base.i2c_scl_gpio; s.onewire_gpio = base.onewire_gpio; s.ntc_gpio = base.ntc_gpio;
+        s.spindle_run_gpio = base.spindle_run_gpio;
+    }
+    // the pulses can only be asked for when the node is told that the spindle was ordered
+    if (s.rpm_require_pulses && s.spindle_run_gpio < 0) {
+        problems.push_back({0, "rpm_require_pulses", "needs spindle_run_gpio; left off"});
+        s.rpm_require_pulses = false;
     }
     // the ranges must make sense together: the critical temperature is above the warning, and the range of the laser is not upside down
     if (s.rpm_threshold_lo_mv >= s.rpm_threshold_hi_mv) {

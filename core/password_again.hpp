@@ -52,6 +52,7 @@ inline bool needed(const config::Settings& before, const config::Settings& after
   if (a.rpm_enabled != b.rpm_enabled || a.rpm_max != b.rpm_max || a.rpm_pulses_per_rev != b.rpm_pulses_per_rev || a.rpm_stale_ms != b.rpm_stale_ms || a.rpm_input != b.rpm_input ||
       a.rpm_edge != b.rpm_edge || a.rpm_auto_threshold != b.rpm_auto_threshold || a.rpm_threshold_hi_mv != b.rpm_threshold_hi_mv || a.rpm_threshold_lo_mv != b.rpm_threshold_lo_mv) return true;
   if (a.temp_warn_c != b.temp_warn_c || a.temp_hysteresis_c != b.temp_hysteresis_c || a.rpm_hysteresis != b.rpm_hysteresis) return true;   // when the warning sounds and when the output closes again
+  if (a.spindle_run_gpio != b.spindle_run_gpio || a.spindle_run_active_low != b.spindle_run_active_low || a.rpm_require_pulses != b.rpm_require_pulses || a.rpm_start_ms != b.rpm_start_ms) return true;   // what tells a spindle that should turn and does not
   if (a.stream_brake_tries != b.stream_brake_tries || a.stream_brake_first_wait_s != b.stream_brake_first_wait_s || a.stream_brake_max_wait_s != b.stream_brake_max_wait_s) return true;
   if (a.server_update_key != b.server_update_key) return true;   // whoever holds the key can send firmware
   return on(b.stream_allow_plain, a.stream_allow_plain) || on(b.laser_calibration_enabled, a.laser_calibration_enabled) || on(b.allow_unsigned_upload, a.allow_unsigned_upload) ||
