@@ -160,6 +160,7 @@ class VideoAndImages(unittest.TestCase):
 
     def test_a_size_the_stream_cannot_carry_is_refused(self):
         self.assertIn("s.camera_width > 2040 || s.camera_height > 2040", read("core/aux_config.hpp"))
+        self.assertIn("z.first > 2040 || z.second > 2040", read("main/stream.cpp"))
 
     def test_both_ways_of_installing_take_the_same_largest_image(self):
         for rel in ("main/web_server.cpp", "main/github_update.cpp"):

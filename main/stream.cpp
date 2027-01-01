@@ -8,6 +8,7 @@
 // discovery) are in core/ and are tested on a computer; this file only carries them over lwIP sockets.
 #include "stream.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <cstring>
@@ -114,6 +115,8 @@ bungard_aux::OnvifConfig onvif_config() {
     c.video = {cfg.camera_width, cfg.camera_height, cfg.camera_fps_max};
     c.quality = cfg.camera_quality;
     c.sizes = bungard_aux::sizes_of(cfg.camera_model);
+    // a side over 2040 points cannot be sent over RTSP: it is not offered
+    c.sizes.erase(std::remove_if(c.sizes.begin(), c.sizes.end(), [](const std::pair<int, int>& z) { return z.first > 2040 || z.second > 2040; }), c.sizes.end());
     std::uint8_t mac[6] = {};
     esp_read_mac(mac, ESP_MAC_ETH);
     char id[40];
