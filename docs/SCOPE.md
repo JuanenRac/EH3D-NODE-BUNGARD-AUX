@@ -18,7 +18,7 @@ The node that sits on the head of the drill beside the control node and gives th
 ## What it will not do
 
 * No stop of the machine by itself: the protect output opens the stop line of the control unit through a relay or an opto-coupler, and the control unit and the person stop the machine (see below).
-* No signed update: the update checks the SHA-256 that the release publishes.
+* No unsigned update: an image is installed only with the signature of the release key (the bench setting `allow_unsigned_upload`, off from the factory, lets an uploaded file in); flashing by cable checks no signature.
 * No measure that was not taken: the drivers of the laser, the temperature sensors and the camera have never run on a board.
 * No change of the safe defaults without an administrator.
 

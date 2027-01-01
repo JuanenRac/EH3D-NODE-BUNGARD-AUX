@@ -24,6 +24,7 @@ struct Status {
   std::string ip, netmask, gateway, dns, mac;
   bool ap_active = false;
   bool ap_setup = false;              // the setup access point of a node that has no user yet
+  bool ap_rescue = false;             // the access point was opened because the node could not be reached
   std::string ap_ssid;
   int ap_channel = 0;
   int ap_clients = 0;

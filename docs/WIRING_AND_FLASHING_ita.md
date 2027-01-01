@@ -51,13 +51,13 @@ I pin di telecamera e W5500 della build sono quelli della Waveshare ESP32-S3-ETH
 
 I comandi seguenti usano il file `s3-eth`. Per la scheda Wi-Fi sostituire `s3-eth` con `s3-wifi`.
 
-Scaricare `eh3d-node-bungard-aux-0.1.5-s3-eth-complete.bin` e `eh3d-node-bungard-aux-0.1.5-s3-eth-complete.bin.sha256` nella stessa cartella dall'[ultima release](https://github.com/JuanenRac/EH3D-NODE-BUNGARD-AUX/releases/latest) (0.1.5 al momento della stesura; usare i nomi più recenti).
+Scaricare `eh3d-node-bungard-aux-0.2.0-s3-eth-complete.bin` e `eh3d-node-bungard-aux-0.2.0-s3-eth-complete.bin.sha256` nella stessa cartella dall'[ultima release](https://github.com/JuanenRac/EH3D-NODE-BUNGARD-AUX/releases/latest) (0.2.0 al momento della stesura; usare i nomi più recenti).
 
 Verificare il download in PowerShell. I due valori devono essere uguali; altrimenti non usare il file.
 
 ```powershell
-(Get-FileHash .\eh3d-node-bungard-aux-0.1.5-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-bungard-aux-0.1.5-s3-eth-complete.bin.sha256
+(Get-FileHash .\eh3d-node-bungard-aux-0.2.0-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-bungard-aux-0.2.0-s3-eth-complete.bin.sha256
 ```
 
 Installare esptool, collegare la scheda con un cavo USB dati e trovare la porta in Gestione dispositivi (`COM5` è un esempio). Se la porta non compare, tenere BOOT, premere RESET e rilasciare BOOT. `flash_id` deve rispondere prima di scrivere.
@@ -65,7 +65,7 @@ Installare esptool, collegare la scheda con un cavo USB dati e trovare la porta 
 ```powershell
 py -m pip install esptool
 py -m esptool --chip esp32s3 -p COM5 flash_id
-py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-aux-0.1.5-s3-eth-complete.bin
+py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-aux-0.2.0-s3-eth-complete.bin
 ```
 
 Il file `-complete.bin` va scritto all'indirizzo `0x0` e **sovrascrive impostazioni e utenti salvati**. `-app.bin` serve solo alla pagina Firmware del pannello, con il nodo già in funzione.

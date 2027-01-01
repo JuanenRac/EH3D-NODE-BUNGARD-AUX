@@ -111,5 +111,71 @@ class HttpsOnlyMode(unittest.TestCase):
         self.assertIn("eh3d::webpolicy::kHttpsPort", stream)
 
 
+class BeingReached(unittest.TestCase):
+    def test_the_rescue_access_point_is_watched_for_as_long_as_the_node_runs(self):
+        network = read("main/network.cpp")
+        task = network[network.index("void rescue_task"):network.index("void arm_rescue")]
+        self.assertIn("watch.update(", task)
+        self.assertIn("for (;;)", task)
+        self.assertNotIn("network_ok && !plan.ap.enabled", read("main/app_main.cpp"))
+
+    def test_the_rescue_access_point_does_not_confirm_a_new_image(self):
+        app = read("main/app_main.cpp")
+        self.assertIn("image_is_reachable(link.has_ip, link.ap_active, link.ap_rescue)", app)
+        self.assertIn("g_status.ap_rescue = true;", read("main/network.cpp"))
+
+
+class SetupAndSecrets(unittest.TestCase):
+    def test_the_setup_code_stays_out_of_the_log_of_the_panel(self):
+        app = read("main/app_main.cpp")
+        for call in re.findall(r"ESP_LOG[EWIDV]\([^;]*;", app):
+            self.assertNotIn("setup_code()", call)
+
+    def test_the_setup_says_when_the_settings_were_not_saved(self):
+        web = read("main/web_server.cpp")
+        self.assertIn("!store::save_settings(s)) return send_error(r, 500, \"storage\")", web)
+        self.assertLess(web.index("!store::save_settings(s))"), web.index("store::user_add(user, password, auth::Role::kAdmin)"))
+
+    def test_every_value_of_the_warning_and_the_hysteresis_asks_for_the_password(self):
+        ask = read("core/password_again.hpp")
+        for key in ("temp_warn_c", "temp_hysteresis_c", "rpm_hysteresis"):
+            self.assertIn(f"a.{key} != b.{key}", ask)
+
+
+class Sensors(unittest.TestCase):
+    def test_the_list_of_one_wire_sensors_has_a_lock(self):
+        self.assertIn("std::mutex roms_lock", read("main/sensors.cpp"))
+
+    def test_a_measure_throws_away_the_reading_that_was_waiting(self):
+        self.assertIn("old_one_gone", read("main/head.cpp"))
+
+
+class VideoAndImages(unittest.TestCase):
+    def test_onvif_says_the_port_version_and_board_of_the_node(self):
+        stream = read("main/stream.cpp")
+        self.assertNotIn("c.http_port = cfg.port", stream)
+        self.assertIn("c.firmware = esp_app_get_description()->version", stream)
+        self.assertIn("c.hardware = eh3d::board::kId", stream)
+        self.assertNotIn("<tds:HardwareId>ESP32-S3-ETH", read("core/onvif.hpp"))
+
+    def test_a_size_the_stream_cannot_carry_is_refused(self):
+        self.assertIn("s.camera_width > 2040 || s.camera_height > 2040", read("core/aux_config.hpp"))
+
+    def test_both_ways_of_installing_take_the_same_largest_image(self):
+        for rel in ("main/web_server.cpp", "main/github_update.cpp"):
+            self.assertRegex(read(rel), r"kMaxFirmware = ota::kSlotBytes;")
+
+
+class PanelLimits(unittest.TestCase):
+    def test_the_panel_offers_the_ranges_the_node_accepts(self):
+        config, panel = read("core/aux_config.hpp"), read("panel/app.js")
+        shown = re.findall(r'num\("f\w+", "((?:laser|rpm|temp)_\w+)", ([\d.-]+), ([\d.-]+),', panel)
+        self.assertGreater(len(shown), 10)
+        for key, low, high in shown:
+            accepted = re.search(r'key == "' + key + r'"\) \{\s*if \((?:num|real)\(([\d.-]+), ([\d.-]+)\)', config)
+            if accepted:
+                self.assertEqual((float(low), float(high)), (float(accepted[1]), float(accepted[2])), key)
+
+
 if __name__ == "__main__":
     unittest.main()

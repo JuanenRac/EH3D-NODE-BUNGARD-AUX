@@ -4,7 +4,7 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 // EH3D-NODE-BUNGARD-AUX - main/stream.cpp: the video as an IP camera sends it (RTSP and ONVIF). GPL-3.0-or-later.
-// Written against ESP-IDF 5.5 and NOT built or run on a board: the words (the RTSP requests and answers, the RTP payload of the pictures, the SOAP services and the
+// Written against ESP-IDF 5.5 built by GitHub Actions and NOT run on a board: the words (the RTSP requests and answers, the RTP payload of the pictures, the SOAP services and the
 // discovery) are in core/ and are tested on a computer; this file only carries them over lwIP sockets.
 #include "stream.hpp"
 
@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 
+#include "esp_app_desc.h"
 #include "esp_camera.h"
 #include "esp_log.h"
 #include "esp_mac.h"
@@ -27,6 +28,7 @@
 #include "lwip/inet.h"
 #include "lwip/sockets.h"
 
+#include "../core/board.hpp"
 #include "../core/onvif.hpp"
 #include "../core/rtp_jpeg.hpp"
 #include "../core/rtsp.hpp"
@@ -96,7 +98,9 @@ constexpr char kSnapshotRealm[] = "EH3D BUNGARD AUX";
 bungard_aux::OnvifConfig onvif_config() {
     bungard_aux::OnvifConfig c;
     c.ip = own_ip();
-    c.http_port = cfg.port;
+    c.http_port = eh3d::webpolicy::kHttpPort;   // the HTTP server listens there whatever the settings say
+    c.firmware = esp_app_get_description()->version;
+    c.hardware = eh3d::board::kId;
     // in the https only mode plain HTTP only redirects: viewers are told the addresses over HTTPS
     if (eh3d::web::tls_status().mode == "https") {
         c.https = true;

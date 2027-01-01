@@ -39,6 +39,7 @@ struct OnvifConfig {
     std::string password;
     std::string firmware = "0.0.1";
     std::string serial = "AUX-0001";
+    std::string hardware = "ESP32-S3-ETH";   // the board the image was built for; the firmware fills it in
     std::string uuid = "0e3d0b5c-1f2a-4c8e-9b7d-000000000001";  // the identity of the node on the network; the firmware makes it from the MAC address
     VideoInfo video;
     std::vector<std::pair<int, int>> sizes = {{1600, 1200}, {1280, 720}, {800, 600}, {640, 480}, {320, 240}, {160, 120}};  // what the camera can do
@@ -300,7 +301,7 @@ inline SoapAnswer onvif_handle(const OnvifConfig& c, const std::string& xml, con
             "</tt:Month><tt:Day>" + std::to_string(D) + "</tt:Day></tt:Date></tt:UTCDateTime></tds:SystemDateAndTime></tds:GetSystemDateAndTimeResponse>";
     } else if (op == "GetDeviceInformation") {
         b = "<tds:GetDeviceInformationResponse><tds:Manufacturer>EH3D (Electro Hobby 3D)</tds:Manufacturer><tds:Model>BUNGARD-AUX</tds:Model><tds:FirmwareVersion>" + xml_escape(c.firmware) +
-            "</tds:FirmwareVersion><tds:SerialNumber>" + xml_escape(c.serial) + "</tds:SerialNumber><tds:HardwareId>ESP32-S3-ETH</tds:HardwareId></tds:GetDeviceInformationResponse>";
+            "</tds:FirmwareVersion><tds:SerialNumber>" + xml_escape(c.serial) + "</tds:SerialNumber><tds:HardwareId>" + xml_escape(c.hardware) + "</tds:HardwareId></tds:GetDeviceInformationResponse>";
     } else if (op == "GetCapabilities") {
         b = "<tds:GetCapabilitiesResponse><tds:Capabilities><tt:Device><tt:XAddr>" + device_url(c) + "</tt:XAddr><tt:Network><tt:IPFilter>false</tt:IPFilter><tt:ZeroConfiguration>false</tt:ZeroConfiguration>"
             "<tt:IPVersion6>false</tt:IPVersion6><tt:DynDNS>false</tt:DynDNS></tt:Network><tt:System><tt:DiscoveryResolve>false</tt:DiscoveryResolve><tt:DiscoveryBye>false</tt:DiscoveryBye>"

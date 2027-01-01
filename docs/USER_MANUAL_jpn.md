@@ -37,7 +37,7 @@ Bungard CCD ドリル機のヘッドに載せる ESP32-S3 用ファームウェ�
 
 ## Web パネル
 
-ポート 80 で HTTP、443 で HTTPS（証明書はノード自身が生成。モードは `http`、`both`、`https`、初期値 `both`）。8 言語。役割は管理者（すべて）と閲覧者（参照のみ）。誤ったパスワードは速度制限され、許可されていないネットワーク（`admin_sources`）からのリクエストは拒否されます。`https` モードでは平文の HTTP はリダイレクトするだけです。トークンや鍵を必要とする経路は HTTP では応答しません。HTTPS サーバーを起動できない場合、パネルは修復のため HTTP のまま残りますが、プログラム用の経路は閉じたままです。HTTP しか話さないプログラム（EH3D-SERVER を含む）は状態や測定値を読めなくなります。ONVIF とスナップショットはノード自身の証明書を使う `https://` として通知されますが、多くのビューアーはこれを拒否します。それらには `both` を使ってください。RTSP 映像は HTTP ではないため変わりません。
+ポート 80 で HTTP、443 で HTTPS（証明書はノード自身が生成。モードは `http`、`both`、`https`、初期値 `both`）。8 言語。役割は管理者（すべて）と閲覧者（参照のみ）。誤ったパスワードは速度制限され、許可されていないネットワーク（`admin_sources`）からのリクエストは拒否されます。`https` モードでは平文の HTTP はリダイレクトするだけです。トークンや鍵を必要とする経路は HTTP では応答しません。HTTPS サーバーを起動できない場合、パネルは修復のため HTTP のまま残りますが、プログラム用の経路は閉じたままです。HTTP しか話さないプログラム（EH3D-SERVER を含む）は状態や測定値を読めなくなります。ONVIF とスナップショットはノード自身の証明書を使う `https://` として通知されますが、多くのビューアーはこれを拒否します。それらには `both` を使ってください。RTSP 映像は HTTP ではないため変わりません。Web のモードと `admin_sources` はパネルに入力欄がなく、API でのみ変更します。
 
 | ページ | 意味 |
 |---|---|
@@ -50,7 +50,7 @@ Bungard CCD ドリル機のヘッドに載せる ESP32-S3 用ファームウェ�
 | System | 再起動、工場出荷状態への初期化、定期再起動、タイムゾーンと NTP、設定のエクスポートとインポート（エクスポートには秘密情報が含まれるため非公開にしてください）。人が要求する再起動（再起動、工場出荷状態へのリセット、別スロット、ファームウェアのアップロード、GitHub からのインストール）は、スピンドルの回転中や保護出力の保持中は拒否されます。定期再起動は待機します。 |
 | Help / About | 各ページのヘルプ項目。 |
 
-**一部の操作ではパスワードの再入力が必要です。** ログイン中のセッションだけでは、次のことはできません：ユーザーの作成、パスワードの変更（自分のものも含む）、管理者権限の付与、工場出荷状態への初期化、そして`protect_output`、`protect_latch`、`temp_sensor`、`temp_rom`、`temp_critical_c`、`temp_stale_ms`、`ntc_*`、`rpm_enabled`、`rpm_max`、`rpm_pulses_per_rev`、`rpm_stale_ms`、`rpm_input`、`rpm_edge`、`rpm_auto_threshold`、`rpm_threshold_*`、`stream_brake_*` の変更、または `stream_allow_plain`、`laser_calibration_enabled`、`allow_unsigned_upload` の有効化。ノードがログインしているユーザーのパスワードを求め、ノード自身が確認します（リクエスト本文の `password_again`。自分のパスワードを変える場合は `current`）。誤ったパスワードはログインと同じ回数制限に数えられ、パスワードは保存も記録もされません。設定のエクスポート（ファイルには秘密情報が含まれます。`POST /api/v1/config/export`）、ユーザーの削除、アクセストークン（`token`, `stream_user`, `stream_password`）の変更、ネットワーク設定（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`）の変更でも再入力が必要です。ほかの設定と権限の取り下げはこれまでどおりです。`server_update_enabled` または `aux_token_in_query` の有効化と `server_update_key` の変更でも求められます。
+**一部の操作ではパスワードの再入力が必要です。** ログイン中のセッションだけでは、次のことはできません：ユーザーの作成、パスワードの変更（自分のものも含む）、管理者権限の付与、工場出荷状態への初期化、そして`protect_output`、`protect_latch`、`temp_sensor`、`temp_rom`、`temp_critical_c`、`temp_stale_ms`、`temp_warn_c`、`temp_hysteresis_c`、`ntc_*`、`rpm_enabled`、`rpm_max`、`rpm_pulses_per_rev`、`rpm_stale_ms`、`rpm_hysteresis`、`rpm_input`、`rpm_edge`、`rpm_auto_threshold`、`rpm_threshold_*`、`stream_brake_*` の変更、または `stream_allow_plain`、`laser_calibration_enabled`、`allow_unsigned_upload` の有効化。ノードがログインしているユーザーのパスワードを求め、ノード自身が確認します（リクエスト本文の `password_again`。自分のパスワードを変える場合は `current`）。誤ったパスワードはログインと同じ回数制限に数えられ、パスワードは保存も記録もされません。設定のエクスポート（ファイルには秘密情報が含まれます。`POST /api/v1/config/export`）、ユーザーの削除、アクセストークン（`token`, `stream_user`, `stream_password`）の変更、ネットワーク設定（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `address`, `port`, `rtsp_port`, `rtsp_enabled`, `onvif_enabled`）の変更でも再入力が必要です。ほかの設定と権限の取り下げはこれまでどおりです。`server_update_enabled` または `aux_token_in_query` の有効化と `server_update_key` の変更でも求められます。
 
 ## インターフェース
 
@@ -84,8 +84,8 @@ PUT  /api/v1/config head account
 | キー | 初期値 | 意味 |
 |---|---|---|
 | `name` | `bungard-aux` | ノード名。 |
-| `address` | — | 固定 IPv4。空なら DHCP。 |
-| `port` | `80` | HTTP ポート。 |
+| `address` | — | 保存されますが適用されません。アドレスはネットワークページ（`ip.*`）で設定します。 |
+| `port` | `80` | 保存されますが適用されません。パネルと ONVIF はポート 80（HTTPS は 443）で応答します。 |
 | `token` | — | 測定とカメラ閲覧のトークン。 |
 | `camera_enabled / camera_model` | `on / auto` | カメラの有効化と機種。 |
 | `camera_width x camera_height` | `640 x 480` | 希望する最大サイズ。 |
