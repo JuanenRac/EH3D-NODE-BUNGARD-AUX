@@ -186,7 +186,7 @@ As definições guardam-se na flash como um único documento e editam-se na pág
 | `temp_warn_c / temp_critical_c` | `55 / 70` | 20 - 200 | o aviso e o nível a que abre a saída de proteção |
 | `protect_output` | `on` | on / off | a saída de proteção funciona; desligue só na bancada |
 | `stream_user / stream_password` | `viewer / none` | 8 - 64 | o acesso de RTSP e ONVIF; sem palavra-passe não servem ninguém |
-| `rtsp_port` | `554` | 1 - 65535 | a porta do servidor RTSP (a do servidor web é `port`) |
+| `rtsp_port` | `554` | 1 - 65535 | a porta do servidor RTSP |
 
 ## 🚀 Início rápido
 

@@ -186,7 +186,7 @@ The settings are kept in flash as one document and are edited on the Head page o
 | `temp_warn_c / temp_critical_c` | `55 / 70` | 20 - 200 | the warning and the level at which the protect output opens |
 | `protect_output` | `on` | on / off | the protect output works; off only on the bench |
 | `stream_user / stream_password` | `viewer / none` | 8 - 64 | the login of RTSP and ONVIF; without a password they serve nobody |
-| `rtsp_port` | `554` | 1 - 65535 | the port of the RTSP server (the port of the web server is `port`) |
+| `rtsp_port` | `554` | 1 - 65535 | the port of the RTSP server |
 
 ## 🚀 Quick start
 

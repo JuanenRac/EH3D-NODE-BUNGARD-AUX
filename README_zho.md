@@ -186,7 +186,7 @@ EH3D-NODE-BUNGARD-AUX 是 Bungard CCD 机器钻头上的节点，与 EH3D-NODE-B
 | `temp_warn_c / temp_critical_c` | `55 / 70` | 20 - 200 | 警告值和保护输出断开的临界值 |
 | `protect_output` | `on` | on / off | 保护输出工作；仅在测试台上关闭 |
 | `stream_user / stream_password` | `viewer / none` | 8 - 64 | RTSP 和 ONVIF 的登录；没有密码就不为任何人服务 |
-| `rtsp_port` | `554` | 1 - 65535 | RTSP 服务器端口（网页服务器端口是 `port`） |
+| `rtsp_port` | `554` | 1 - 65535 | RTSP 服务器端口 |
 
 ## 🚀 快速开始
 

@@ -14,6 +14,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- The README files and the example no longer say that `port` is the port of the web server: it is stored and not applied.
 - **Being reached (tested by reading the sources and on a computer, not on a board):** the rescue access point is now opened after 90 seconds without an address at any moment, not only at the start, and a new image is not confirmed because that access point is up.
 - The set-up code is printed on the USB console only: it is no longer written to the log that the panel shows. The first set-up stores the settings before it creates the administrator, and says when they could not be stored.
 - Changing `temp_warn_c`, `temp_hysteresis_c` or `rpm_hysteresis` asks for the password again.
